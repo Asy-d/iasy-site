@@ -84,6 +84,8 @@ function normalize(d){
  for(const [k,v] of Object.entries(d.habitChecks||{})){if(date(k)&&v&&typeof v==='object')o.habitChecks[k]=Object.fromEntries(o.habits.filter(h=>v[h.id]===true).map(h=>[h.id,true]))}
  for(const [k,v] of Object.entries(d.reviews||{})){if(date(k)&&v&&typeof v==='object')o.reviews[k]={checks:Array.from({length:11},(_,i)=>v.checks?.[i]===true),reflection:str(v.reflection)}}
  for(const [k,v] of Object.entries(d.daily||{})){if(date(k)&&v&&typeof v==='object')o.daily[k]={focus:Array.from({length:3},(_,i)=>str(v.focus?.[i],500)),notes:str(v.notes)}}
+ // A timeslot belongs to the day it was planned for
+ o.tasks.forEach(t=>{if(t.bucket==='Next Actions'&&t.intention&&t.intention<today()&&!t.date)t.time=''});
  o.checkOrder={date:date(d.checkOrder?.date),ids:Array.isArray(d.checkOrder?.ids)?[...new Set(d.checkOrder.ids.map(x=>str(x,200)).filter(Boolean))]:[]};
  o.updatedAt=str(d.updatedAt,80)||null;return o
 }
@@ -112,12 +114,12 @@ const QUICK_MINUTES=10,intentionTimes=[2,5,10,15,25,30,45,60,90,120];
 const blankDraft=()=>({title:'',minutes:'5',context:'Digital',energy:'Medium',priority:'Medium'});
 let draft=blankDraft();
 const isIntention=t=>t.intention===today();
-function checklist(){const day=today();return data.tasks.filter(t=>(isIntention(t)&&['Next Actions','Calendar','Completed'].includes(t.bucket))||(t.date===day&&(t.bucket==='Calendar'||(t.bucket==='Completed'&&t.previous==='Calendar')))).sort((a,b)=>(a.bucket==='Completed')-(b.bucket==='Completed')||(a.time||'99').localeCompare(b.time||'99'))}
+function checklist(){const day=today();return data.tasks.filter(t=>(isIntention(t)&&['Next Actions','Completed'].includes(t.bucket))||(t.date===day&&(t.bucket==='Calendar'||(t.bucket==='Completed'&&t.previous==='Calendar'))))}
 const rightNow=()=>nextTasks().filter(t=>!isIntention(t)||t.minutes<QUICK_MINUTES);
 function intentionForm(){const sel=(name,label,options)=>'<div><label for="i-'+name+'">'+label+'</label><select id="i-'+name+'" name="'+name+'">'+options+'</select></div>';return '<form id="intentionForm" class="fields"><div class="full"><label for="i-title">Task</label><input id="i-title" name="title" required maxlength="500" autocomplete="off" placeholder="What do you intend to do today?" value="'+esc(draft.title)+'"></div>'+sel('minutes','Time needed',intentionTimes.map(v=>'<option value="'+v+'" '+(String(v)===draft.minutes?'selected':'')+'>'+v+' min</option>').join(''))+sel('context','Context',opt(places,draft.context))+sel('energy','Energy needed',opt(energies,draft.energy))+sel('priority','Priority',opt(priorities,draft.priority))+'<button type="submit" class="primary intention-add">Add to today</button></form>'}
 const energyIcon=e=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6.5" width="17" height="11" rx="3"/><path d="M22 10.5v3"/>'+[6,10.500,15].slice(0,energies.indexOf(e)+1).map(x=>'<path d="M'+x+' 10.200v3.600" stroke-width="2.600"/>').join('')+'</svg>';
-function checkRow(t,movable){const done=t.bucket==='Completed',place=placeOf(t.context);return '<li class="check-row p-'+esc(t.priority).toLowerCase()+' '+(done?'is-done':'')+'"><span class="check-line" role="img" aria-label="'+esc(t.priority)+' priority" title="'+esc(t.priority)+' priority"></span><input type="checkbox" aria-label="'+(done?'Reopen':'Complete')+' '+esc(t.title)+'" data-complete="'+esc(t.id)+'" '+(done?'checked':'')+'><div class="task-main"><div class="task-title '+(done?'done':'')+'">'+esc(t.title)+'</div><div class="check-meta"><span role="img" aria-label="Where: '+esc(place)+'" title="Where: '+esc(place)+'">'+icon(places.includes(place)?place:'Place')+'</span><span role="img" aria-label="Energy needed: '+esc(t.energy)+'" title="Energy needed: '+esc(t.energy)+'">'+energyIcon(t.energy)+'</span><span>'+icon('Waiting For')+(t.date&&t.time?esc(t.time)+' · ':'')+t.minutes+' min</span></div></div>'+(movable?'<button type="button" class="check-move" data-move="'+esc(t.id)+'" aria-label="Move '+esc(t.title)+'. Drag, or press the up and down arrow keys." title="Drag to reorder">'+icon('Move')+'</button>':'')+'<button class="check-edit" data-action="edit-task" data-id="'+esc(t.id)+'" aria-label="Edit '+esc(t.title)+'">'+icon('Edit')+'</button></li>'}
-// One list, High to Low until tasks are moved by hand; that order lasts for the day. Finished tasks sink to the bottom.
+function checkRow(t){const place=placeOf(t.context);return '<li class="check-row p-'+esc(t.priority).toLowerCase()+'"><span class="check-line" role="img" aria-label="'+esc(t.priority)+' priority" title="'+esc(t.priority)+' priority"></span><input type="checkbox" aria-label="Complete '+esc(t.title)+'" data-complete="'+esc(t.id)+'"><div class="task-main"><div class="task-title">'+esc(t.title)+'</div><div class="check-meta"><span role="img" aria-label="Where: '+esc(place)+'" title="Where: '+esc(place)+'">'+icon(places.includes(place)?place:'Place')+'</span><span role="img" aria-label="Energy needed: '+esc(t.energy)+'" title="Energy needed: '+esc(t.energy)+'">'+energyIcon(t.energy)+'</span><span>'+icon('Waiting For')+(t.time&&!t.time.endsWith(':00')?clock(t.time)+' · ':'')+t.minutes+' min</span></div></div><button type="button" class="check-move" data-move="'+esc(t.id)+'" aria-label="Move '+esc(t.title)+'. Drag, or press the up and down arrow keys." title="Drag to reorder or to a time">'+icon('Move')+'</button><button class="check-edit" data-action="edit-task" data-id="'+esc(t.id)+'" aria-label="Edit '+esc(t.title)+'">'+icon('Edit')+'</button></li>'}
+// High to Low until tasks are moved by hand; that order lasts for the day. Tasks with a time sit on the timeline, and finished ones leave the list.
 const isDone=t=>t.bucket==='Completed',rankOf=t=>priorities.indexOf(t.priority);
 function orderedChecklist(){
  const items=checklist().sort((a,b)=>rankOf(b)-rankOf(a)),ids=data.checkOrder.date===today()?data.checkOrder.ids:[];
@@ -127,7 +129,27 @@ function orderedChecklist(){
  return out;
 }
 function saveCheckOrder(openIds){const queue=[...openIds];data.checkOrder={date:today(),ids:orderedChecklist().map(t=>isDone(t)?t.id:queue.shift()).filter(Boolean)}}
-function checkBoard(){const items=orderedChecklist(),open=items.filter(t=>!isDone(t));return items.length?'<ul class="tile-list check-list">'+[...open,...items.filter(isDone)].map(t=>checkRow(t,open.length>1&&!isDone(t))).join('')+'</ul>':'<p class="tile-empty">Nothing here yet.</p>'}
+const DAY_START=6,DAY_END=22,hourOf=t=>Number(t.time.slice(0,2));
+const clock=time=>{const [h,m]=time.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?'am':'pm')};
+const hourTime=h=>String(h).padStart(2,'0')+':00';
+function checkBoard(){
+ const items=orderedChecklist(),open=items.filter(t=>!isDone(t)),timed=open.filter(t=>t.time).sort((a,b)=>a.time.localeCompare(b.time)),loose=open.filter(t=>!t.time),hours=timed.map(hourOf);
+ const from=Math.min(DAY_START,...hours),to=Math.max(DAY_END,...hours);
+ return '<h3 class="slot-title">Anytime</h3><ul class="tile-list check-list" data-hour="">'+loose.map(checkRow).join('')+'</ul>'+
+  '<p class="tile-empty">'+(timed.length?'Drag a task here to take it off the timeline.':items.length?'All done for today.':'Nothing here yet.')+'</p>'+
+  '<div class="timeline">'+Array.from({length:to-from+1},(_,i)=>from+i).map(h=>'<div class="hour"><span class="hour-label">'+clock(hourTime(h))+'</span><ul class="tile-list check-list" data-hour="'+h+'" aria-label="'+clock(hourTime(h))+'">'+timed.filter(t=>hourOf(t)===h).map(checkRow).join('')+'</ul></div>').join('')+'</div>'}
+// Puts a task at a position in "Anytime" or in an hour, keeping an exact time such as 9:30 when it still fits there
+function placeTask(id,zone,index){
+ const t=data.tasks.find(t=>t.id===id);if(!t)return;
+ const others=zoneRows(zone).map(rowId).filter(x=>x!==id),time=x=>data.tasks.find(t=>t.id===x)?.time||'',prev=time(others[index-1]),next=time(others[index]);
+ const ids=movableRows().map(rowId).filter(x=>x!==id),zones=[...document.querySelectorAll('.check-list')];
+ const before=zones.slice(0,zones.indexOf(zone)).reduce((n,z)=>n+zoneRows(z).filter(r=>rowId(r)!==id).length,0);
+ ids.splice(before+index,0,id);
+ const was=t.time,hour=zone.dataset.hour;
+ if(hour==='')t.time='';
+ else if(!(t.time&&hourOf(t)===Number(hour)&&(!prev||t.time>=prev)&&(!next||t.time<=next)))t.time=prev||hourTime(hour);
+ saveCheckOrder(ids);commit(t.time===was?'':t.time?'Set for '+clock(t.time):'Moved to Anytime');
+}
 function addIntention(){const title=draft.title.trim();if(!title){toast('Enter a task.');return}data.tasks.push({id:uid(),title,notes:'',bucket:'Next Actions',previous:'Next Actions',area:'',projectId:'',context:draft.context,minutes:Number(draft.minutes),energy:draft.energy,priority:draft.priority,date:'',time:'',completed:'',created:today(),intention:today()});draft=blankDraft();commit('Added to today');$('i-title').focus()}
 function criteria(){return '<div class="filter-grid"><div><label for="contextFilter">Context</label><select id="contextFilter">'+opt(['All',...contexts],ctx)+'</select></div><div><label for="minutesFilter">Time available</label><select id="minutesFilter">'+['5','10','15','30','60','90','120','240','1440'].map(v=>'<option value="'+v+'" '+(v===mins?'selected':'')+'>'+(v==='1440'?'Any time':v+' min')+'</option>').join('')+'</select></div><div><label for="energyFilter">Energy available</label><select id="energyFilter">'+opt(energies,energy)+'</select></div></div>'}
 function matching(){return rightNow().filter(t=>(ctx==='All'||t.context==='Anywhere'||t.context===ctx||placeOf(t.context)===ctx)&&t.minutes<=Number(mins)&&energies.indexOf(t.energy)<=energies.indexOf(energy)).sort((a,b)=>priorities.indexOf(b.priority)-priorities.indexOf(a.priority))}
@@ -189,15 +211,20 @@ function field(name,label,value='',type='text',extra=''){return '<div><label for
 function areaField(value){let choices=[...new Set([...areas,...data.tasks.map(t=>t.area).filter(Boolean),...data.projects.map(p=>p.area).filter(Boolean),...data.habits.map(h=>h.area).filter(Boolean)])];return '<div><label for="f-area">Life area</label><input id="f-area" name="area" list="life-areas" value="'+esc(value)+'" placeholder="Choose or type your own" maxlength="100"><datalist id="life-areas">'+choices.map(a=>'<option value="'+esc(a)+'"></option>').join('')+'</datalist></div>'}
 function selectField(name,label,choices,value){return '<div><label for="f-'+name+'">'+label+'</label><select id="f-'+name+'" name="'+name+'">'+opt(choices,value)+'</select></div>'}
 function textField(name,label,value='',placeholder=''){return '<div class="full"><label for="f-'+name+'">'+label+'</label><textarea id="f-'+name+'" name="'+name+'" placeholder="'+esc(placeholder)+'">'+esc(value)+'</textarea></div>'}
-function captureModal(){modal('Quick capture','<div class="fields"><div class="full">'+field('title','What’s on your mind?','','text','required maxlength="500" placeholder="Capture a thought or commitment…"')+'</div>'+textField('notes','Extra details (optional)')+'</div>',f=>{if(!f.title.trim())throw Error('Enter an item title.');data.tasks.push({id:uid(),title:f.title.trim(),notes:f.notes,bucket:'Inbox',previous:'Inbox',area:'',projectId:'',context:'Anywhere',minutes:15,energy:'Medium',priority:'Medium',date:'',time:'',completed:'',created:today()})})}
+const captureTo=[['Inbox','Decide later'],['Today','Today’s list'],['Next Actions','Next action'],['Someday / Maybe','Someday / Maybe'],['Waiting For','Waiting for'],['Calendar','Calendar'],['Reference','Reference']];
+function captureModal(){modal('Capture','<div class="fields"><div class="full">'+field('title','What’s on your mind?','','text','required maxlength="500" autocomplete="off" placeholder="Capture a thought or commitment…"')+'</div><fieldset class="full choices"><legend>Where does it belong?</legend>'+captureTo.map(([v,label],i)=>'<label><input type="radio" name="place" value="'+esc(v)+'" '+(i?'':'checked')+'><span>'+esc(label)+'</span></label>').join('')+'</fieldset><div class="full capture-date">'+field('date','Date',today(),'date')+'</div>'+textField('notes','Extra details (optional)')+'</div>',f=>{
+ if(!f.title.trim())throw Error('Enter an item title.');
+ const forToday=f.place==='Today',bucket=forToday?'Next Actions':f.place,date=bucket==='Calendar'?f.date:'';
+ if(bucket==='Calendar'&&!date)throw Error('Choose a date for a calendar commitment.');
+ data.tasks.push({id:uid(),title:f.title.trim(),notes:f.notes,bucket,previous:bucket,area:'',projectId:'',context:'Anywhere',minutes:15,energy:'Medium',priority:'Medium',date,time:'',completed:'',created:today(),intention:forToday?today():''})})}
 function taskModal(id='',bucket='Inbox',pid=''){let t=data.tasks.find(t=>t.id===id)||{title:'',notes:'',bucket,projectId:pid,area:'',context:'Anywhere',minutes:15,energy:'Medium',priority:'Medium',date:bucket==='Calendar'?today():'',time:'',created:today(),previous:'Next Actions',completed:''};let areaList=['',...new Set([...areas,...data.tasks.map(t=>t.area).filter(Boolean),...data.projects.map(p=>p.area).filter(Boolean)])];modal(id?'Edit / clarify item':'Capture / add item','<div class="fields"><div class="full">'+field('title','Item / next action',t.title,'text','required maxlength="500"')+'</div>'+selectField('bucket','GTD list',buckets,t.bucket)+areaField(t.area)+'<div class="full"><label for="f-projectId">Linked project</label><select id="f-projectId" name="projectId"><option value="">No project</option>'+data.projects.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===t.projectId?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</select></div>'+selectField('context','Context',contexts,t.context)+field('minutes','Estimated minutes',t.minutes,'number','min="1" max="1440" required')+selectField('energy','Energy needed',energies,t.energy)+selectField('priority','Priority',priorities,t.priority)+field('date','Date / follow-up',t.date,'date')+field('time','Time (optional)',t.time,'time')+textField('notes','Notes / reference links',t.notes)+'</div>',f=>{let n={...t,id:id||uid(),title:f.title.trim(),notes:f.notes,bucket:f.bucket,projectId:f.projectId,area:f.area,context:f.context,minutes:Number(f.minutes),energy:f.energy,priority:f.priority,date:f.date,time:f.time};if(!n.title)throw Error('Enter an item title.');if(n.bucket==='Calendar'&&!n.date)throw Error('Choose a date for a calendar commitment.');if(n.bucket==='Completed'&&t.bucket!=='Completed'){n.previous=t.bucket;n.completed=today()}else if(n.bucket!=='Completed'){n.completed='';n.previous=n.bucket}data.tasks=id?data.tasks.map(x=>x.id===id?n:x):[...data.tasks,n]},id,'delete-task')}
 function projectModal(id=''){let p=data.projects.find(x=>x.id===id)||{title:'',outcome:'',area:'',target:'',status:'Active',notes:''};modal(id?'Edit project':'New project','<div class="fields"><div class="full">'+field('title','Project name',p.title,'text','required maxlength="500"')+'</div>'+textField('outcome','Desired outcome / definition of done',p.outcome,'What will be true when this is finished?')+areaField(p.area)+selectField('status','Status',['Active','On hold','Done'],p.status)+field('target','Target date (optional)',p.target,'date')+textField('notes','Planning notes, inspiration and references',p.notes)+'</div>',f=>{let n={...p,...f,id:id||uid(),title:f.title.trim()};if(!n.title)throw Error('Enter a project name.');data.projects=id?data.projects.map(x=>x.id===id?n:x):[...data.projects,n]},id,'delete-project')}
 function habitModal(id=''){let h=data.habits.find(x=>x.id===id)||{title:'',cue:'',target:3,area:'',created:today(),archived:''};modal(id?'Edit habit':'New habit','<div class="fields"><div class="full">'+field('title','Habit',h.title,'text','required maxlength="300"')+'</div><div class="full">'+field('cue','Cue / when',h.cue,'text','placeholder="After evening tea…" maxlength="300"')+'</div>'+field('target','Times per week',h.target,'number','min="1" max="7" required')+areaField(h.area)+'</div>'+(id?'<p class="note">Delete removes this habit and its history.</p>':''),f=>{let n={...h,...f,id:id||uid(),title:f.title.trim(),target:Number(f.target)};if(!n.title)throw Error('Enter a habit.');data.habits=id?data.habits.map(x=>x.id===id?n:x):[...data.habits,n]},id,'delete-habit')}
-function toggleTask(id){let t=data.tasks.find(t=>t.id===id);if(!t)return;if(t.bucket==='Completed'){t.bucket=t.previous||'Next Actions';t.completed=''}else{t.previous=t.bucket;t.bucket='Completed';t.completed=today()}commit()}
+function toggleTask(id){let t=data.tasks.find(t=>t.id===id);if(!t)return;if(t.bucket==='Completed'){t.bucket=t.previous||'Next Actions';t.completed=''}else{t.previous=t.bucket;t.bucket='Completed';t.completed=today()}commit(page==='Today'&&isDone(t)?'Done. Untick it under Done today to bring it back':'')}
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gtd-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup exported')}
 function loadSample(){if(data.tasks.length||data.projects.length||data.habits.length||data.horizons.some(Boolean)||data.lifeGoals.some(Boolean)||Object.values(data.daily).some(d=>d.focus.some(Boolean)||d.notes)||Object.values(data.reviews).some(r=>r.checks.some(Boolean)||r.reflection)){toast('Your planner already contains data. Examples were not loaded.');return}if(!confirm('Load illustrative starter examples?'))return;const p={id:uid(),title:'Immersive wellbeing pilot',outcome:'Design and host a pilot experience that encourages reflection and connection.',area:'Creative practice',target:'',status:'Active',notes:'Develop participant journey, test sensory elements, document feedback.'};data.projects=[p,{id:uid(),title:'Creative portfolio',outcome:'Publish a portfolio of five selected installation projects.',area:'Creative practice',target:'',status:'Active',notes:''}];const mk=(title,bucket,context,minutes,energy,priority,pid='',area='Creative practice')=>({id:uid(),title,bucket,context,minutes,energy,priority,projectId:pid,area,notes:'',date:'',time:'',created:today(),completed:'',previous:'Next Actions'});data.tasks=[mk('Sketch three participant journey concepts','Next Actions','Computer',30,'High','High',p.id),mk('Email venue to ask about availability','Next Actions','Anywhere',5,'Low','Medium',p.id),mk('Select five portfolio images','Next Actions','Computer',30,'Medium','High',data.projects[1].id),mk('Organize visual assets','Next Actions','Computer',15,'Low','Low'),mk('Explore artist residencies in Mexico','Someday / Maybe','Computer',30,'Medium','Medium'),mk('New installation idea to clarify','Inbox','Anywhere',15,'Medium','Medium'),mk('Collaborator feedback','Waiting For','Anywhere',5,'Low','Medium',p.id)];data.horizons=['Create meaningful experiences that enrich human life.\nLive with curiosity, creativity and intentionality.','Build a sustainable immersive art practice.\nHave time for relationships, travel and creative exploration.','Build a strong portfolio of immersive experiences.\nDevelop independent creative income streams.','Creative practice\nCareer & learning\nWellbeing\nLove & community\nFinancial wellbeing\nAdventure & play','',''];data.lifeGoals=['Cook five meals from memory\n[x] Pick the five recipes\n[ ] Cook one new recipe each week\nManage money with a simple monthly plan','Finish one personal artwork each season','Speak up earlier and more kindly\nBe patient with slow progress','Plan unhurried time with close friends every month'];data.habits=[['Read for 10 minutes','After evening tea',4,'Learning'],['Creative experimentation','After opening the studio',3,'Creative practice'],['Meaningful connection','During unhurried time',2,'Relationships']].map(([title,cue,target,area])=>({id:uid(),title,cue,target,area,created:today(),archived:''}));save();navigate('Today');toast('Example planner loaded')}
 $('modalForm').addEventListener('submit',e=>{e.preventDefault();try{const f=Object.fromEntries(new FormData(e.target));modalHandler(f);$('modal').close();commit('Saved')}catch(err){toast(err.message)}});
-$('captureBtn').onclick=()=>captureModal();$('addActionBtn').onclick=()=>taskModal('','Next Actions');$('menu').onclick=()=>{$('sidebar').classList.toggle('open');$('overlay').classList.toggle('open')};$('overlay').onclick=closeNav;
+$('captureBtn').onclick=()=>captureModal();$('menu').onclick=()=>{$('sidebar').classList.toggle('open');$('overlay').classList.toggle('open')};$('overlay').onclick=closeNav;
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.nav){navigate(b.dataset.nav);return}if(b.dataset.habit){let d=b.dataset.day,id=b.dataset.habit;data.habitChecks[d] ||= {};if(data.habitChecks[d][id])delete data.habitChecks[d][id];else data.habitChecks[d][id]=true;commit();return}let a=b.dataset.action,id=b.dataset.id;if(!a)return;switch(a){
 case 'nav':navigate(b.dataset.page);break;case 'new-task':taskModal('',b.dataset.bucket,b.dataset.project);break;case 'edit-task':taskModal(id);break;case 'new-project':projectModal();break;case 'edit-project':projectModal(id);break;case 'open-project':navigate('Projects');projectView=id;render();break;case 'back-project':projectView='';render();break;case 'edit-bullet':{const key=b.dataset.key,n=Number(b.dataset.n);const line=answers(key)[n],step=key.startsWith('lifeGoals')&&!goalTree(key).some(g=>g.n===n)?stepOf(line):null;stepAdd=null;answerEdit={key,n,step,text:step?step.text:line};render();document.querySelector('[data-edit-bullet] input').focus();break}case 'delete-bullet':{const key=b.dataset.key,n=Number(b.dataset.n);const count=key.startsWith('lifeGoals')?goalTree(key).find(g=>g.n===n)?.steps.length||0:0;if(confirm(count?'Delete this goal and its sub-goals?':'Delete this entry?')){answerEdit=stepAdd=null;setAnswers(key,answers(key).filter((_,k)=>k<n||k>n+count),'Deleted')}break}case 'add-step':answerEdit=null;stepAdd={key:b.dataset.key,n:Number(b.dataset.n),text:''};render();document.querySelector('[data-add-step] input').focus();break;case 'new-habit':habitModal();break;case 'edit-habit':habitModal(id);break;case 'close-modal':$('modal').close();break;
 case 'delete-task':if(confirm('Delete this item?')){data.tasks=data.tasks.filter(t=>t.id!==id);$('modal').close();commit('Item deleted')}break;
@@ -213,17 +240,22 @@ $('importFile').addEventListener('change',async e=>{let file=e.target.files[0];e
 // Keep other open tabs current, so an older tab cannot save over newer data.
 window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;try{data=normalize(JSON.parse(e.newValue));loadFailure=false;storageOkay=true;render()}catch(err){}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;closeNav();if((answerEdit||stepAdd)&&!$('modal').open){answerEdit=stepAdd=null;render()}});
-// Reordering today's checklist. Only the other rows move in the page while dragging, so touch tracking is never lost.
+// Moving tasks around today's checklist. Nothing else in the page moves while dragging, so touch tracking is never lost;
+// a line or a tinted hour shows where the task will land.
 let drag=null;
-const movableRows=()=>[...document.querySelectorAll('.check-row:has([data-move])')];
+const zoneRows=zone=>[...zone.querySelectorAll('.check-row')];
+const movableRows=()=>[...document.querySelectorAll('.check-row')];
 const rowId=row=>row.querySelector('[data-move]').dataset.move;
+function clearDrop(){document.querySelectorAll('.drop-zone,.drop-before,.drop-after').forEach(x=>x.classList.remove('drop-zone','drop-before','drop-after'))}
 function placeDrag(){
- const {row,grab,y}=drag,mid=r=>{const b=r.getBoundingClientRect();return b.top+b.height/2};
- row.style.transform='';
- const half=row.offsetHeight/2,centre=y-grab+half;
- for(let n;(n=row.nextElementSibling)?.querySelector('[data-move]')&&centre+half>mid(n);)row.before(n);
- for(let n;(n=row.previousElementSibling)&&centre-half<mid(n);)row.after(n);
+ const {row,grab,y}=drag;row.style.transform='';
  row.style.transform='translateY('+(y-grab-row.getBoundingClientRect().top)+'px)';
+ let best=Infinity;
+ document.querySelectorAll('.check-list').forEach(z=>{const b=z.getBoundingClientRect(),away=Math.max(b.top-y,y-b.bottom,0);if(away<best){best=away;drag.zone=z}});
+ const rows=zoneRows(drag.zone).filter(r=>r!==row);
+ drag.index=rows.filter(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2<y}).length;
+ clearDrop();drag.zone.classList.add('drop-zone');
+ if(rows[drag.index])rows[drag.index].classList.add('drop-before');else rows.at(-1)?.classList.add('drop-after');
 }
 function dragScroll(){
  if(!drag)return;
@@ -233,15 +265,14 @@ function dragScroll(){
  requestAnimationFrame(dragScroll);
 }
 function endDrag(keep){
- if(!drag)return;const {row,moved,before}=drag;drag=null;
+ if(!drag)return;const {row,moved,zone,index}=drag;drag=null;
  if(!row.isConnected||!moved)return;
- const ids=movableRows().map(rowId);
- if(keep&&ids.join()!==before.join()){saveCheckOrder(ids);commit()}else render();
+ if(keep)placeTask(rowId(row),zone,index);else render();
 }
 document.addEventListener('pointerdown',e=>{
  const handle=e.target.closest?.('[data-move]');if(!handle||e.button!==0||drag)return;
  e.preventDefault();const row=handle.closest('.check-row');
- drag={row,pointer:e.pointerId,y:e.clientY,start:e.clientY,grab:e.clientY-row.getBoundingClientRect().top,before:movableRows().map(rowId),moved:false};
+ drag={row,pointer:e.pointerId,y:e.clientY,start:e.clientY,grab:e.clientY-row.getBoundingClientRect().top,moved:false};
  requestAnimationFrame(dragScroll);
 });
 document.addEventListener('pointermove',e=>{
@@ -253,8 +284,10 @@ document.addEventListener('pointerup',e=>{if(e.pointerId===drag?.pointer)endDrag
 document.addEventListener('pointercancel',e=>{if(e.pointerId===drag?.pointer)endDrag(false)});
 document.addEventListener('keydown',e=>{
  const id=e.target.dataset?.move,step={ArrowUp:-1,ArrowDown:1}[e.key];if(!id||!step||drag)return;
- e.preventDefault();const ids=movableRows().map(rowId),from=ids.indexOf(id),to=from+step;if(to<0||to>=ids.length)return;
- ids.splice(to,0,ids.splice(from,1)[0]);saveCheckOrder(ids);commit('Moved to '+(to+1)+' of '+ids.length);
+ e.preventDefault();
+ const zones=[...document.querySelectorAll('.check-list')];let zone=e.target.closest('.check-list'),index=zoneRows(zone).findIndex(r=>rowId(r)===id)+step;
+ if(index<0||index>=zoneRows(zone).length){zone=zones[zones.indexOf(zone)+step];if(!zone)return;index=step<0?zoneRows(zone).length:0}
+ placeTask(id,zone,index);
  [...document.querySelectorAll('[data-move]')].find(b=>b.dataset.move===id)?.focus();
 });
 render();
