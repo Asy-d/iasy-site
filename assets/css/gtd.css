@@ -296,7 +296,24 @@ td .day { border-radius: 10px; }
 .branch .answer-field { padding: 14px 20px 20px; }
 .branch .bullet-text { font-size: 12.6px; }
 .branch .bullets li:has(.bullet-text)::before { top: 9px; }
-.branch .step-text { padding: 8px 0; font-size: 10.4px; }
+.branch .step-text { padding: 7px 0; font-size: 11.44px; }
+.branch .steps li { display: block; min-height: 0; }
+.swipe { display: flex; flex: 1; min-width: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.swipe::-webkit-scrollbar { display: none; }
+.swipe-main { flex: 0 0 100%; min-width: 0; display: flex; align-items: flex-start; scroll-snap-align: start; }
+.swipe .bullet-del { align-self: center; width: 40px; scroll-snap-align: end; color: #c43b27; }
+.tick { display: grid; place-items: start; flex: none; width: 24px; min-height: 31px; margin: 0; padding-top: 9px; cursor: pointer; }
+.branch .steps .tick input { width: 12.6px; height: 12.6px; margin: 0; }
+.branch [data-add-step] { align-items: center; }
+.branch [data-add-step] .step-add { flex: none; min-width: 32px; min-height: 36px; margin: 0; text-align: center; }
+.branch:has(.is-moving) .branch-head { border-radius: 17px 17px 0 0; }
+.tree-scroll:has(.is-moving) { scroll-snap-type: none; }
+@media (hover: hover) {
+  .swipe { overflow: visible; }
+  .swipe-main { flex: 1; }
+  .swipe .bullet-del { width: 28px; opacity: 0; }
+  .swipe:hover .bullet-del, .swipe:focus-within .bullet-del { opacity: 1; }
+}
 .branch .bullet-form input::placeholder { font-size: 12.6px; }
 .toast button { margin: -6px -8px -6px 12px; padding: 6px 10px; border: 0; background: none; color: #8fcdfa; text-decoration: underline; text-underline-offset: 3px; }
 .branch .step-add { min-width: 40px; margin-left: -2px; font-size: 16px; text-align: left; }
@@ -372,8 +389,11 @@ td .day { border-radius: 10px; }
   .branch .bullet-form input { padding: 8px 9px; }
   .branch [data-edit-bullet] { flex-wrap: wrap; padding: 6px 0; }
   .branch [data-edit-bullet] input { flex-basis: 100%; }
-  .branch [data-add-bullet] button, .branch [data-add-step] button { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; }
-  .branch [data-add-bullet] button::before, .branch [data-add-step] button::before { content: "＋"; font-size: 14px; }
+  .branch [data-add-bullet] { align-items: center; }
+  .branch [data-add-bullet] button { position: relative; flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: 0; }
+  .branch [data-add-bullet] button::before { content: "＋"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; line-height: 1; }
+  /* Smaller to look at, still easy to tap */
+  .branch [data-add-bullet] button::after { content: ""; position: absolute; inset: -8px; }
 }
 @media (max-width: 580px) {
   .tree-scroll { --edge: 13px; }

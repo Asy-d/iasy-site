@@ -200,7 +200,13 @@ const at=(key,n)=>'data-key="'+key+'" data-n="'+n+'"';
 const editing=(key,n)=>answerEdit&&answerEdit.key===key&&answerEdit.n===n;
 const editForm=()=>'<form class="bullet-form" data-edit-bullet><input name="text" value="'+esc(answerEdit.text)+'" maxlength="500" aria-label="Edit"><button class="primary">Save</button></form>';
 const delButton=(key,x)=>'<button class="bullet-del" data-action="delete-bullet" '+at(key,x.n)+' aria-label="Delete '+esc(x.text)+'">✕</button>';
-const stepCells=(key,x)=>editing(key,x.n)?editForm():'<input type="checkbox" data-step '+at(key,x.n)+' aria-label="'+esc(x.text)+'"><button class="step-text" data-action="edit-bullet" '+at(key,x.n)+' title="Edit">'+esc(x.text)+'</button>'+delButton(key,x);
+const stepCells=(key,x)=>{
+ if(editing(key,x.n))return editForm();
+ const box='<input type="checkbox" data-step '+at(key,x.n)+' aria-label="'+esc(x.text)+'">',text='<button class="step-text" data-action="edit-bullet" '+at(key,x.n)+' title="Edit">'+esc(x.text)+'</button>';
+ return key.startsWith('creative')?swipeRow('<label class="tick">'+box+'</label>'+text,delButton(key,x)):box+text+delButton(key,x)};
+// On Creative Projects ✕ is out of sight: swiping a row left uncovers it, and a mouse sees it on hover.
+// Each row is a small sideways scroller, so swiping again carries on to the next branch.
+const swipeRow=(main,del)=>'<div class="swipe"><div class="swipe-main">'+main+'</div>'+del+'</div>';
 function goalField(key,name){
  const words=stepLists[key.split(':')[0]];
  const goalRow=g=>{const adding=stepAdd&&stepAdd.key===key&&stepAdd.n===g.n;
@@ -209,8 +215,9 @@ function goalField(key,name){
   // Goals type straight into a new checkbox line; projects get a small form
   // Steps checked off before they were cleared automatically stay in the saved text but are not shown
   const rows=g.steps.filter(x=>!x.done).map(x=>'<li>'+stepCells(key,x)+'</li>').join('')+(adding&&words.inline?'<li class="step-new"><span class="step-box"></span><form data-add-step data-inline>'+input+'</form></li>':'');
-  const below=words.inline?'':adding?'<form class="bullet-form" data-add-step>'+input+'<button class="primary">Enter</button></form>':plus;
-  return '<li class="goal-item">'+(editing(key,g.n)?editForm():'<button class="bullet-text" data-action="edit-bullet" '+at(key,g.n)+(words.inline?' data-move-goal title="Tap to edit, or hold and drag to move" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"':' title="Edit"')+'>'+esc(g.text)+'</button>'+(words.inline?plus:'')+delButton(key,g))+(rows||below?'<div class="steps">'+(rows?'<ul>'+rows+'</ul>':'')+below+'</div>':'')+'</li>'};
+  const below=words.inline?'':adding?'<form class="bullet-form" data-add-step>'+input+'<button class="step-add" aria-label="Save '+words.step.toLowerCase()+'">＋</button></form>':plus;
+  const goalText='<button class="bullet-text" data-action="edit-bullet" '+at(key,g.n)+' data-move-goal title="Tap to edit, or hold and drag to move" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">'+esc(g.text)+'</button>';
+  return '<li class="goal-item">'+(editing(key,g.n)?editForm():(words.inline?goalText+plus+delButton(key,g):swipeRow(goalText,delButton(key,g))))+(rows||below?'<div class="steps">'+(rows?'<ul>'+rows+'</ul>':'')+below+'</div>':'')+'</li>'};
  return '<div class="answer-field"><ul class="tile-list bullets">'+goalTree(key).map(goalRow).join('')+'</ul><form class="bullet-form" data-add-bullet="'+key+'"><input name="text" value="'+esc(answerDrafts[key]||'')+'" maxlength="500" autocomplete="off" aria-label="Add to '+esc(name)+'" placeholder="'+words.add+'"><button class="primary">Enter</button></form></div>'}
 // Leaving a new sub-goal line keeps what was typed. The page is patched in place, not redrawn, so a tap that caused it still lands.
 document.addEventListener('focusout',e=>{
@@ -229,20 +236,20 @@ function submitStep(form){
  document.querySelector('[data-add-step] input').focus()}
 // Moves a goal, with its sub-goals, to a position in any area
 function placeGoal(row,card,index){
- const from=row.querySelector('[data-move-goal]').dataset,to='lifeGoals:'+card.dataset.area,n=Number(from.n);
+ const from=row.querySelector('[data-move-goal]').dataset,to=card.dataset.area,n=Number(from.n);
  const blocks=key=>{const lines=answers(key);return goalTree(key).map(g=>({n:g.n,lines:lines.slice(g.n,g.n+g.steps.length+1)}))};
  const source=blocks(from.key),moved=source.find(g=>g.n===n);if(!moved)return;
  const rest=source.filter(g=>g!==moved),dest=to===from.key?rest:blocks(to);dest.splice(index,0,moved);
- const store=(key,list)=>{data.lifeGoals[key.split(':')[1]]=list.flatMap(g=>g.lines).join('\n')};
+ const store=(key,list)=>{const [group,i]=key.split(':');data[group][i]=list.flatMap(g=>g.lines).join('\n')};
  store(from.key,rest);store(to,dest);answerEdit=stepAdd=null;
- commit(to===from.key?'':'Moved to '+lifeGoals[card.dataset.area].name);
+ commit(to===from.key?'':'Moved to '+card.querySelector('h2').textContent);
 }
 // A finished step leaves the list, with a moment to undo
 function finishStep(key,n){const before=answers(key),after=before.filter((_,k)=>k!==n);setAnswers(key,after);toast('Done and removed',()=>{if(answers(key).join('\n')===after.join('\n'))setAnswers(key,before,'Restored');else toast('The list has changed since, so this can’t be undone')})}
-function lifeGoalsHTML(){return title('Areas of life goals','What you are growing toward, one area of life at a time.')+'<div class="goals">'+lifeGoals.map((g,i)=>'<section class="goal-card '+g.color+'" data-area="'+i+'"><div class="goal-banner"><svg viewBox="52 0 140 84" aria-hidden="true">'+goalArt[g.name]+'</svg><h2>'+esc(g.name)+'</h2></div>'+goalField('lifeGoals:'+i,g.name)+'</section>').join('')+'</div>'}
+function lifeGoalsHTML(){return title('Areas of life goals','What you are growing toward, one area of life at a time.')+'<div class="goals">'+lifeGoals.map((g,i)=>'<section class="goal-card '+g.color+'" data-area="lifeGoals:'+i+'"><div class="goal-banner"><svg viewBox="52 0 140 84" aria-hidden="true">'+goalArt[g.name]+'</svg><h2>'+esc(g.name)+'</h2></div>'+goalField('lifeGoals:'+i,g.name)+'</section>').join('')+'</div>'}
 // The whole tree shows at every size; phones swipe it sideways under a banner that stays put
 function creativeHTML(){return '<div class="tree-scroll" tabindex="0" role="region" aria-label="Creative Projects tree"><div class="tree"><header class="tree-root"><svg viewBox="0 0 224 100" aria-hidden="true">'+creativeArt+'</svg><h1>Creative Projects</h1></header><div class="tree-lines" aria-hidden="true"><i></i><i></i><i></i></div><div class="branches">'+
- branches.map((b,i)=>'<section class="branch goal-card '+b.color+'"><h2 class="branch-head"><span class="branch-icon">'+icon(b.name)+'</span><span>'+esc(b.name)+'</span></h2>'+goalField('creative:'+i,b.name)+'</section>').join('')+'</div></div></div>'}
+ branches.map((b,i)=>'<section class="branch goal-card '+b.color+'" data-area="creative:'+i+'"><h2 class="branch-head"><span class="branch-icon">'+icon(b.name)+'</span><span>'+esc(b.name)+'</span></h2>'+goalField('creative:'+i,b.name)+'</section>').join('')+'</div></div></div>'}
 function submitBullet(form){const text=form.elements.text.value.trim(),key=form.dataset.addBullet;if(key!==undefined){if(!text){toast('Type something first.');return}answerDrafts[key]='';setAnswers(key,[...answers(key),text],'Added');document.querySelector('[data-add-bullet="'+key+'"] input').focus()}else if(answerEdit){const {key,n}=answerEdit;if(!text){toast('Type something, or use ✕ to delete it.');return}const step=answerEdit.step;answerEdit=null;setAnswers(key,answers(key).map((b,k)=>k===n?(step?stepLine(text,step.done):text):b),'Saved')}}
 function habitsHTML(){let days=Array.from({length:7},(_,i)=>addDays(habitWeek,i)),end=days[6],habits=data.habits.filter(h=>h.created<=end&&(!h.archived||h.archived>habitWeek));let cells=habits.map(h=>{let count=days.filter(d=>data.habitChecks[d]?.[h.id]).length;return '<tr><td><div class="habit-name">'+esc(h.title)+'</div><small>'+esc(h.cue||h.area||'')+'</small><br>'+btn('Edit','edit-habit','data-id="'+esc(h.id)+'"','habit-edit')+'</td>'+days.map(d=>{let checked=!!data.habitChecks[d]?.[h.id],disabled=d>today()||d<h.created||(h.archived&&d>=h.archived);return '<td><button class="day '+(checked?'checked':'')+'" data-habit="'+esc(h.id)+'" data-day="'+d+'" aria-label="'+esc(h.title+' '+d)+'" aria-pressed="'+checked+'" '+(disabled?'disabled':'')+'>'+(checked?'✓':'·')+'</button></td>'}).join('')+'<td><strong>'+count+'/'+h.target+'</strong>'+progress(count,h.target)+'</td></tr>'}).join('');return title('Personal Growth & Habits','Track routines that need reminders. Keep habits flexible and grounded in your own areas of focus.',btn('＋ Add habit','new-habit','','primary'))+'<section class="card"><div class="habit-toolbar"><div class="date-label">'+pretty(habitWeek)+' – '+pretty(end)+', '+parseDate(end).getFullYear()+'</div><div class="mini-actions" style="margin:0">'+btn('‹','habit-prev','aria-label="Previous habit week"')+btn('This week','habit-current')+btn('›','habit-next','aria-label="Next habit week"')+'</div></div>'+(habits.length?'<div class="table-wrap"><table><thead><tr><th>Habit / cue</th>'+days.map((d,i)=>'<th>'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]+'<br>'+parseDate(d).getDate()+'</th>').join('')+'<th>Target</th></tr></thead><tbody>'+cells+'</tbody></table></div>':'<div class="empty" style="margin-top:16px">Add a habit and choose a realistic weekly frequency.</div>')+'<p class="note">Tap a day to log completion. Targets are weekly, not a perfect streak. Future dates are disabled.</p></section><section class="section card"><h2>Make habits easier</h2><p class="sub">Give each habit a cue and a specific behavior. For example, read for 10 minutes after making evening tea, or capture a creative idea after a studio session.</p></section>'}
 function getReview(){return data.reviews[reviewWeek] ||= {checks:Array(11).fill(false),reflection:''}}
@@ -291,7 +298,7 @@ const movableRows=()=>[...document.querySelectorAll('.check-row')];
 const rowId=row=>row.querySelector('[data-move]').dataset.move;
 const dragKinds={
  task:{row:'.check-row',zone:'.check-list',place:(row,zone,index)=>placeTask(rowId(row),zone,index)},
- goal:{row:'.goal-item',zone:'.goals .goal-card',place:placeGoal,sideways:true}
+ goal:{row:'.goal-item',zone:'.goal-card',place:placeGoal,sideways:true}
 };
 function clearDrop(){document.querySelectorAll('.drop-zone,.drop-before,.drop-after').forEach(x=>x.classList.remove('drop-zone','drop-before','drop-after'))}
 function placeDrag(){
@@ -309,6 +316,9 @@ function dragScroll(){
  if(!drag.row.isConnected){drag=null;return}
  const edge=70,by=drag.y<edge?-8:drag.y>innerHeight-edge?8:0;
  if(by&&drag.moved){window.scrollBy({top:by,behavior:'instant'});placeDrag()}
+ // Brings the next branch into view when a project is held at the side of the screen
+ const tree=drag.kind.sideways&&drag.moved&&document.querySelector('.tree-scroll'),side=drag.x<40?-6:drag.x>innerWidth-40?6:0;
+ if(tree&&side){tree.scrollLeft=Math.max(0,Math.min(drag.maxLeft,tree.scrollLeft+side));placeDrag()}
  requestAnimationFrame(dragScroll);
 }
 // Goals have no handle: a finger holds the goal for a moment to pick it up, so taps still edit and swipes still scroll.
@@ -335,6 +345,7 @@ document.addEventListener('pointerdown',e=>{
  const task=handle.matches('[data-move]'),kind=task?dragKinds.task:dragKinds.goal,row=handle.closest(kind.row),home=row.getBoundingClientRect(),waiting=!task&&e.pointerType!=='mouse';
  if(task)e.preventDefault();
  drag={row,kind,waiting,pointer:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,start:e.clientY,grabX:e.clientX-home.left,grab:e.clientY-home.top,moved:false};
+ const tree=document.querySelector('.tree-scroll');if(tree)drag.maxLeft=tree.scrollWidth-tree.clientWidth;
  if(waiting)drag.timer=setTimeout(liftDrag,HOLD_MS);else requestAnimationFrame(dragScroll);
 });
 document.addEventListener('pointermove',e=>{
@@ -357,10 +368,10 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keydown',e=>{
  const step={ArrowUp:-1,ArrowDown:1}[e.key],handle=e.target.closest?.('[data-move-goal]');if(!handle||!step||!e.altKey||drag)return;
  e.preventDefault();
- const row=handle.closest('.goal-item'),cards=[...document.querySelectorAll('.goals .goal-card')],rowsOf=c=>[...c.querySelectorAll('.goal-item')];
+ const row=handle.closest('.goal-item'),cards=[...document.querySelectorAll('.goal-card')],rowsOf=c=>[...c.querySelectorAll('.goal-item')];
  let card=row.closest('.goal-card'),index=rowsOf(card).indexOf(row)+step;
  if(index<0||index>=rowsOf(card).length){card=cards[cards.indexOf(card)+step];if(!card)return;index=step<0?rowsOf(card).length:0}
  const area=card.dataset.area;placeGoal(row,card,index);
- document.querySelectorAll('.goals .goal-card[data-area="'+area+'"] [data-move-goal]')[index]?.focus();
+ document.querySelectorAll('.goal-card[data-area="'+area+'"] [data-move-goal]')[index]?.focus();
 });
 render();
