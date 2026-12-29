@@ -249,7 +249,8 @@ td .day { border-radius: 10px; }
 .goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .goal-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: white; box-shadow: var(--shadow); }
 .goal-banner { position: relative; display: flex; align-items: center; height: 84px; padding-left: 20px; overflow: hidden; background: var(--ink); color: white; }
-.goal-banner svg { position: absolute; right: 8px; bottom: 0; width: 140px; height: 84px; }
+.goal-icon { display: none; }
+.goal-banner > svg { position: absolute; right: 8px; bottom: 0; width: 140px; height: 84px; }
 .goal-banner h2 { max-width: calc(100% - 152px); font-size: 22px; line-height: 1.1; }
 .goal-card .question { padding: 16px 20px 0; color: var(--ink-2); }
 .goal-card .answer-field { padding: 10px 20px 20px; }
@@ -284,17 +285,17 @@ td .day { border-radius: 10px; }
   .view-toggle button { flex: 1; }
   .list-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -13px; padding: 4px 13px; margin-bottom: 18px; }
 }
-/* My Lists on phones: white cards two across, with a round icon and coloured title.
-   The full count is left out here: the rows plus "N more" already give it. */
+/* My Lists and Areas of life goals on phones: white cards two across, with a round icon and coloured title.
+   In My Lists the full count is left out here: the rows plus "N more" already give it. */
 @media (max-width: 580px) {
   .lists-board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .lists-board .tile-card.tile-card:nth-child(n) { grid-column: auto; }
   .lists-board .tile-card { --label: #4b5470; position: relative; gap: 6px; min-height: 210px; padding: 12px 12px 54px; border: 1px solid var(--line); border-radius: 18px; background: white; }
-  .lists-board .c-yellow { --label: #8a6500; }
-  .lists-board .c-green { --label: #1b7a58; }
-  .lists-board .c-blue { --label: #0c6fb8; }
+  .lists-board .c-yellow, .goals .c-yellow { --label: #8a6500; }
+  .lists-board .c-green, .goals .c-green { --label: #1b7a58; }
+  .lists-board .c-blue, .goals .c-blue { --label: #0c6fb8; }
   .lists-board .c-purple { --label: #6f4fc4; }
-  .lists-board .c-coral { --label: #c43b27; }
+  .lists-board .c-coral, .goals .c-coral { --label: #c43b27; }
   .lists-board .tile-top { flex-wrap: nowrap; }
   .lists-board .tile-icon { flex: none; margin: 0; }
   .lists-board .tile-icon svg { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--label); color: white; }
@@ -308,6 +309,39 @@ td .day { border-radius: 10px; }
   .lists-board .tile-empty { padding: 8px 0; border: 0; }
   .lists-board .tile-more { position: absolute; left: 12px; bottom: 9px; min-height: 36px; }
   .lists-board .tile-add { position: absolute; right: 9px; bottom: 9px; width: 36px; height: 36px; border-radius: 50%; background: var(--chip); }
+
+  .goals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .goals .goal-card { min-height: 260px; padding: 12px; border-radius: 18px; box-shadow: none; }
+  .goals .goal-banner { gap: 8px; height: auto; min-height: 34px; padding: 0; background: none; color: var(--label); }
+  .goals .goal-banner > svg { display: none; }
+  .goals .goal-icon { display: block; flex: none; }
+  .goals .goal-icon svg { display: block; width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--label); color: white; }
+  .goals .goal-banner h2 { max-width: none; min-width: 0; font-size: 14px; line-height: 1.15; letter-spacing: -.01em; }
+  .goals .question { padding: 8px 0 0; font-size: 13px; line-height: 1.4; }
+  .goals .answer-field { padding: 6px 0 0; border-radius: 0; }
+  .goals .bullets { gap: 0; }
+  .goals .bullets li:has(.bullet-text) { padding-left: 0; }
+  .goals .bullets li:has(.bullet-text)::before { content: none; }
+  .goals .bullets li + li { border-top: 1px solid var(--line); }
+  .goals .bullet-text { min-height: 40px; padding: 8px 0; font-size: 14px; line-height: 1.35; }
+  .goals .bullet-del { height: 40px; margin-right: -8px; }
+  .goals .bullet-form { gap: 6px; }
+  .goals .bullet-form input { padding: 8px 9px; }
+  .goals .bullet-form input::placeholder { font-size: 14px; }
+  .goals [data-edit-bullet] { flex-wrap: wrap; padding: 6px 0; }
+  .goals [data-edit-bullet] input { flex-basis: 100%; }
+  /* "Enter" stays as the button's name for screen readers */
+  .goals [data-add-bullet] button { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; }
+  .goals [data-add-bullet] button::before { content: "＋"; font-size: 14px; }
+}
+@media (max-width: 359px) {
+  .goals .goal-banner { gap: 6px; }
+  .goals .goal-banner h2 { font-size: 13px; }
+  .goals .goal-icon svg { width: 22px; height: 22px; padding: 4px; }
+  .goals .bullet-form { gap: 4px; }
+  .goals .bullet-form input { padding-inline: 6px; }
+  .goals .bullet-form input::placeholder { font-size: 11px; }
+  .goals [data-add-bullet] button { width: 36px; height: 36px; }
 }
 
 @media (max-width: 850px) {
