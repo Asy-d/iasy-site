@@ -132,7 +132,7 @@ function checklist(){const day=today();return data.tasks.filter(t=>(isIntention(
 const rightNow=()=>nextTasks().filter(t=>!isIntention(t)||t.minutes<QUICK_MINUTES);
 function intentionForm(){const sel=(name,label,options)=>'<div><label for="i-'+name+'">'+label+'</label><select id="i-'+name+'" name="'+name+'">'+options+'</select></div>';return '<form id="intentionForm" class="fields"><div class="full"><label for="i-title">Task</label><input id="i-title" name="title" required maxlength="500" autocomplete="off" placeholder="What do you intend to do today?" value="'+esc(draft.title)+'"></div>'+sel('minutes','Time needed',intentionTimes.map(v=>'<option value="'+v+'" '+(String(v)===draft.minutes?'selected':'')+'>'+v+' min</option>').join(''))+sel('context','Context',opt(places,draft.context))+sel('energy','Energy needed',opt(energies,draft.energy))+sel('priority','Priority',opt(priorities,draft.priority))+'<button type="submit" class="primary intention-add">Add to today</button></form>'}
 const energyIcon=e=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6.5" width="17" height="11" rx="3"/><path d="M22 10.5v3"/>'+[6,10.500,15].slice(0,energies.indexOf(e)+1).map(x=>'<path d="M'+x+' 10.200v3.600" stroke-width="2.600"/>').join('')+'</svg>';
-function checkRow(t){const place=placeOf(t.context);return '<li class="check-row p-'+esc(t.priority).toLowerCase()+'"><span class="check-line" role="img" aria-label="'+esc(t.priority)+' priority" title="'+esc(t.priority)+' priority"></span><input type="checkbox" aria-label="Complete '+esc(t.title)+'" data-complete="'+esc(t.id)+'"><div class="task-main"><div class="task-title">'+esc(t.title)+'</div><div class="check-meta"><span role="img" aria-label="Where: '+esc(place)+'" title="Where: '+esc(place)+'">'+icon(places.includes(place)?place:'Place')+'</span><span role="img" aria-label="Energy needed: '+esc(t.energy)+'" title="Energy needed: '+esc(t.energy)+'">'+energyIcon(t.energy)+'</span><span>'+icon('Waiting For')+(t.time&&!t.time.endsWith(':00')?clock(t.time)+' · ':'')+t.minutes+' min</span></div></div><button type="button" class="check-move" data-move="'+esc(t.id)+'" aria-label="Move '+esc(t.title)+'. Drag, or press the up and down arrow keys." title="Drag to reorder or to a time">'+icon('Move')+'</button><button class="check-edit" data-action="edit-task" data-id="'+esc(t.id)+'" aria-label="Edit '+esc(t.title)+'">'+icon('Edit')+'</button></li>'}
+function checkRow(t){const place=placeOf(t.context);return '<li class="check-row p-'+esc(t.priority).toLowerCase()+'"><span class="check-line" role="img" aria-label="'+esc(t.priority)+' priority" title="'+esc(t.priority)+' priority"></span><input type="checkbox" aria-label="Complete '+esc(t.title)+'" data-complete="'+esc(t.id)+'"><div class="task-main"><div class="task-title">'+esc(t.title)+'</div><div class="check-meta"><span role="img" aria-label="Where: '+esc(place)+'" title="Where: '+esc(place)+'">'+icon(places.includes(place)?place:'Place')+'</span><span role="img" aria-label="Energy needed: '+esc(t.energy)+'" title="Energy needed: '+esc(t.energy)+'">'+energyIcon(t.energy)+'</span><span>'+icon('Waiting For')+t.minutes+' min</span></div></div><button type="button" class="check-move" data-move="'+esc(t.id)+'" aria-label="Move '+esc(t.title)+'. Drag, or press the up and down arrow keys." title="Drag to reorder or to a time">'+icon('Move')+'</button><button class="check-edit" data-action="edit-task" data-id="'+esc(t.id)+'" aria-label="Edit '+esc(t.title)+'">'+icon('Edit')+'</button></li>'}
 // High to Low until tasks are moved by hand; that order lasts for the day. Tasks with a time sit on the timeline, and finished ones leave the list.
 const isDone=t=>t.bucket==='Completed',rankOf=t=>priorities.indexOf(t.priority);
 function orderedChecklist(){
@@ -143,26 +143,40 @@ function orderedChecklist(){
  return out;
 }
 function saveCheckOrder(openIds){const queue=[...openIds];data.checkOrder={date:today(),ids:orderedChecklist().map(t=>isDone(t)?t.id:queue.shift()).filter(Boolean)}}
-const DAY_START=6,DAY_END=22,hourOf=t=>Number(t.time.slice(0,2));
+const DAY_START=6,SNAP=30,HOUR_PX=56,SHORTEST=30;
 const clock=time=>{const [h,m]=time.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?'am':'pm')};
-const hourTime=h=>String(h).padStart(2,'0')+':00';
+const minutesOf=time=>{const [h,m]=time.split(':').map(Number);return h*60+m};
+const timeAt=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const span=(start,minutes)=>clock(timeAt(start))+' – '+clock(timeAt(start+minutes));
+// The timeline is drawn to scale: a block starts at its time and is as tall as the task is long. Very short tasks get
+// the height of half an hour, so they can still be read and tapped.
+const drawnLength=(start,minutes)=>Math.max(SHORTEST,Math.min(minutes,1440-start));
+const blockPlace=(from,start,minutes)=>'top:'+(start-from*60)/60*HOUR_PX+'px;height:'+(drawnLength(start,minutes)/60*HOUR_PX-2)+'px;';
+// Tasks at the same time share the width, side by side
+function sideBySide(tasks){
+ const out=[];let group=[],end=-1;
+ const close=()=>{const columns=[];group.forEach(b=>{let c=columns.findIndex(e=>e<=b.start);if(c<0)c=columns.length;columns[c]=b.end;b.column=c});group.forEach(b=>b.columns=columns.length);out.push(...group);group=[]};
+ tasks.map(t=>{const start=minutesOf(t.time);return {t,start,end:start+drawnLength(start,t.minutes)}}).sort((a,b)=>a.start-b.start||b.end-a.end).forEach(b=>{if(group.length&&b.start>=end)close();end=group.length?Math.max(end,b.end):b.end;group.push(b)});
+ close();return out;
+}
+function timeBlock({t,start,column,columns},from){
+ const place=placeOf(t.context),where='Where: '+esc(place),need='Energy needed: '+esc(t.energy);
+ return '<li class="time-block p-'+esc(t.priority).toLowerCase()+(drawnLength(start,t.minutes)<45?' is-short':'')+(columns>1?' is-narrow':'')+'" style="'+blockPlace(from,start,t.minutes)+'left:'+column/columns*100+'%;width:calc('+100/columns+'% - 2px)"><span class="check-line" role="img" aria-label="'+esc(t.priority)+' priority" title="'+esc(t.priority)+' priority"></span><input type="checkbox" aria-label="Complete '+esc(t.title)+'" data-complete="'+esc(t.id)+'"><div class="task-main"><button type="button" class="task-title" data-action="edit-task" data-id="'+esc(t.id)+'" title="Edit">'+esc(t.title)+'</button><div class="block-meta"><span>'+span(start,t.minutes)+'</span><i role="img" aria-label="'+where+'" title="'+where+'">'+icon(places.includes(place)?place:'Place')+'</i><i role="img" aria-label="'+need+'" title="'+need+'">'+energyIcon(t.energy)+'</i></div></div><button type="button" class="check-move" data-move="'+esc(t.id)+'" aria-label="Move '+esc(t.title)+'. Drag, or press the up and down arrow keys." title="Drag to another time">'+icon('Move')+'</button><button class="check-edit" data-action="edit-task" data-id="'+esc(t.id)+'" aria-label="Edit '+esc(t.title)+'">'+icon('Edit')+'</button></li>'}
 function checkBoard(){
- const items=orderedChecklist(),open=items.filter(t=>!isDone(t)),timed=open.filter(t=>t.time).sort((a,b)=>a.time.localeCompare(b.time)),loose=open.filter(t=>!t.time),hours=timed.map(hourOf);
- const from=Math.min(DAY_START,...hours),to=Math.max(DAY_END,...hours);
- return '<h3 class="slot-title">Anytime</h3><ul class="tile-list check-list" data-hour="">'+loose.map(checkRow).join('')+'</ul>'+
+ const items=orderedChecklist(),open=items.filter(t=>!isDone(t)),timed=open.filter(t=>t.time),loose=open.filter(t=>!t.time);
+ const from=Math.min(DAY_START,...timed.map(t=>Math.floor(minutesOf(t.time)/60)));
+ return '<h3 class="slot-title">Anytime</h3><ul class="tile-list check-list">'+loose.map(checkRow).join('')+'</ul>'+
   '<p class="tile-empty">'+(timed.length?'Drag a task here to take it off the timeline.':items.length?'All done for today.':'Nothing here yet.')+'</p>'+
-  '<div class="timeline">'+Array.from({length:to-from+1},(_,i)=>from+i).map(h=>'<div class="hour"><span class="hour-label">'+clock(hourTime(h))+'</span><ul class="tile-list check-list" data-hour="'+h+'" aria-label="'+clock(hourTime(h))+'">'+timed.filter(t=>hourOf(t)===h).map(checkRow).join('')+'</ul></div>').join('')+'</div>'}
-// Puts a task at a position in "Anytime" or in an hour, keeping an exact time such as 9:30 when it still fits there
-function placeTask(id,zone,index){
+  '<div class="timeline" data-from="'+from+'" style="--hour:'+HOUR_PX+'px"><div class="hours" aria-hidden="true">'+Array.from({length:24-from},(_,i)=>'<div class="hour"><span class="hour-label">'+clock(timeAt((from+i)*60))+'</span></div>').join('')+'</div><ul class="blocks" aria-label="Timeline">'+sideBySide(timed).map(b=>timeBlock(b,from)).join('')+'</ul>'+nowLine(from)+'</div>'}
+function nowLine(from){const d=new Date(),n=d.getHours()*60+d.getMinutes();return n<from*60?'':'<div class="now-line" aria-hidden="true" style="top:'+(n-from*60)/60*HOUR_PX+'px"><span>'+clock(timeAt(n))+'</span></div>'}
+// Moves the line on without redrawing the page under someone's finger
+setInterval(()=>{const line=document.querySelector('.now-line'),box=document.querySelector('.timeline');if(!box)return;line?.remove();box.insertAdjacentHTML('beforeend',nowLine(Number(box.dataset.from)))},30000);
+// Puts a task at a start time in minutes, or at a position in "Anytime" when start is null
+function placeTask(id,start,index){
  const t=data.tasks.find(t=>t.id===id);if(!t)return;
- const others=zoneRows(zone).map(rowId).filter(x=>x!==id),time=x=>data.tasks.find(t=>t.id===x)?.time||'',prev=time(others[index-1]),next=time(others[index]);
- const ids=movableRows().map(rowId).filter(x=>x!==id),zones=[...document.querySelectorAll('.check-list')];
- const before=zones.slice(0,zones.indexOf(zone)).reduce((n,z)=>n+zoneRows(z).filter(r=>rowId(r)!==id).length,0);
- ids.splice(before+index,0,id);
- const was=t.time,hour=zone.dataset.hour;
- if(hour==='')t.time='';
- else if(!(t.time&&hourOf(t)===Number(hour)&&(!prev||t.time>=prev)&&(!next||t.time<=next)))t.time=prev||hourTime(hour);
- saveCheckOrder(ids);commit(t.time===was?'':t.time?'Set for '+clock(t.time):'Moved to Anytime');
+ const anytime=[...document.querySelectorAll('.check-row')].map(rowId).filter(x=>x!==id),timed=[...document.querySelectorAll('.time-block:not(.is-ghost)')].map(rowId).filter(x=>x!==id),was=t.time;
+ if(start===null){t.time='';anytime.splice(index,0,id)}else{t.time=timeAt(start);timed.push(id)}
+ saveCheckOrder([...anytime,...timed]);commit(t.time===was?'':t.time?'Set for '+span(start,t.minutes):'Moved to Anytime');
 }
 function addIntention(){const title=draft.title.trim();if(!title){toast('Enter a task.');return}data.tasks.push({id:uid(),title,notes:'',bucket:'Next Actions',previous:'Next Actions',area:'',projectId:'',context:draft.context,minutes:Number(draft.minutes),energy:draft.energy,priority:draft.priority,date:'',time:'',completed:'',created:today(),intention:today()});draft=blankDraft();commit('Added to today');$('i-title').focus()}
 function criteria(){return '<div class="filter-grid"><div><label for="contextFilter">Context</label><select id="contextFilter">'+opt(['All',...contexts],ctx)+'</select></div><div><label for="minutesFilter">Time available</label><select id="minutesFilter">'+['5','10','15','30','60','90','120','240','1440'].map(v=>'<option value="'+v+'" '+(v===mins?'selected':'')+'>'+(v==='1440'?'Any time':v+' min')+'</option>').join('')+'</select></div><div><label for="energyFilter">Energy available</label><select id="energyFilter">'+opt(energies,energy)+'</select></div></div>'}
@@ -294,15 +308,24 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;closeNav();if
 // Moving tasks around today's checklist, and goals around their areas. Nothing else in the page moves while dragging,
 // so touch tracking is never lost; a line or a highlighted hour or area shows where the item will land.
 let drag=null;
-const zoneRows=zone=>[...zone.querySelectorAll('.check-row')];
-const movableRows=()=>[...document.querySelectorAll('.check-row')];
 const rowId=row=>row.querySelector('[data-move]').dataset.move;
 const dragKinds={
- task:{row:'.check-row',zone:'.check-list',place:(row,zone,index)=>placeTask(rowId(row),zone,index)},
+ task:{row:'.check-row,.time-block',zone:'.check-list',place:(row,zone,index,start)=>placeTask(rowId(row),start,index)},
  goal:{row:'.goal-item',zone:'.goal-card',place:placeGoal,sideways:true}
 };
 function clearDrop(){document.querySelectorAll('.drop-zone,.drop-before,.drop-after').forEach(x=>x.classList.remove('drop-zone','drop-before','drop-after'))}
+// Over the timeline, a block of the task's real length shows the slot it will take
+function overTimeline(){
+ const box=document.querySelector('.timeline'),b=box.getBoundingClientRect(),list=box.querySelector('.blocks'),{row,y}=drag;let ghost=list.querySelector('.is-ghost');
+ const over=y>=b.top;row.classList.toggle('over-timeline',over);if(!over){ghost?.remove();drag.slot=null;return false}
+ const t=data.tasks.find(t=>t.id===rowId(row)),from=Number(box.dataset.from)*60,top=y-(row.matches('.time-block')?drag.grab:SNAP/120*HOUR_PX)-list.getBoundingClientRect().top;
+ drag.slot=Math.max(from,Math.min(1440-drawnLength(0,t.minutes),from+Math.round(top/HOUR_PX*60/SNAP)*SNAP));
+ if(!ghost){ghost=document.createElement('li');ghost.className='time-block is-ghost';ghost.innerHTML='<div class="task-main"><div class="task-title"></div><div class="block-meta"><span></span></div></div>';ghost.querySelector('.task-title').textContent=t.title;ghost.classList.toggle('is-short',drawnLength(0,t.minutes)<45);list.append(ghost)}
+ ghost.style.cssText=blockPlace(from/60,drag.slot,t.minutes)+'left:0;width:100%';ghost.querySelector('.block-meta span').textContent=span(drag.slot,t.minutes);
+ clearDrop();return true;
+}
 function placeDrag(){
+ if(drag.kind===dragKinds.task&&overTimeline())return;
  const {row,kind,x,y}=drag;row.style.transform='';const home=row.getBoundingClientRect();
  row.style.transform='translate('+(kind.sideways?x-drag.grabX-home.left:0)+'px,'+(y-drag.grab-home.top)+'px)';
  let best=Infinity;
@@ -332,11 +355,11 @@ function liftDrag(){
  requestAnimationFrame(dragScroll);
 }
 function endDrag(keep){
- if(!drag)return;const {row,kind,moved,zone,index,waiting,held,timer}=drag;drag=null;clearTimeout(timer);
+ if(!drag)return;const {row,kind,moved,zone,index,slot=null,waiting,held,timer}=drag;drag=null;clearTimeout(timer);
  if(waiting||!row.isConnected)return;
  if(held||moved)ignoreClicksUntil=performance.now()+120;
  if(!moved){row.classList.remove('is-moving');return}
- if(keep)kind.place(row,zone,index);else render();
+ if(keep)kind.place(row,zone,index,slot);else render();
 }
 document.addEventListener('click',e=>{if(performance.now()<ignoreClicksUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('contextmenu',e=>{if(drag?.kind===dragKinds.goal)e.preventDefault()});
@@ -363,9 +386,9 @@ document.addEventListener('pointercancel',e=>{if(e.pointerId===drag?.pointer)end
 document.addEventListener('keydown',e=>{
  const id=e.target.dataset?.move,step={ArrowUp:-1,ArrowDown:1}[e.key];if(!id||!step||drag)return;
  e.preventDefault();
- const zones=[...document.querySelectorAll('.check-list')];let zone=e.target.closest('.check-list'),index=zoneRows(zone).findIndex(r=>rowId(r)===id)+step;
- if(index<0||index>=zoneRows(zone).length){zone=zones[zones.indexOf(zone)+step];if(!zone)return;index=step<0?zoneRows(zone).length:0}
- placeTask(id,zone,index);
+ const t=data.tasks.find(t=>t.id===id),rows=[...document.querySelectorAll('.check-row')].map(rowId),from=Number(document.querySelector('.timeline').dataset.from)*60;
+ if(t.time){const now=minutesOf(t.time),to=step<0?Math.ceil(now/SNAP-1)*SNAP:Math.floor(now/SNAP+1)*SNAP;if(to<from)placeTask(id,null,rows.length);else if(to<1440)placeTask(id,to)}
+ else{const index=rows.indexOf(id)+step;if(index<0)return;if(index<rows.length)placeTask(id,null,index);else placeTask(id,from)}
  [...document.querySelectorAll('[data-move]')].find(b=>b.dataset.move===id)?.focus();
 });
 // Swiping the Creative Projects tree. The browser does all the scrolling itself; phones cancel a swipe that a script
