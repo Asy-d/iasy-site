@@ -22,10 +22,10 @@ const goalArt={
  'Relationships & connection':'<circle cx="98" cy="37" r="14" fill="#f4624d"/><circle cx="98" cy="86" r="31" fill="#f4624d"/><circle cx="148" cy="37" r="14" fill="#a083e8"/><circle cx="148" cy="86" r="31" fill="#a083e8"/><path d="M123 67.700A31 31 0 0 1 129 86H117A31 31 0 0 1 123 67.700z" fill="#fff"/><path d="M123 25s-9-5.200-9-11a4.800 4.800 0 0 1 9-2.300A4.800 4.800 0 0 1 132 14c0 5.800-9 11-9 11z" fill="#ecbb2c"/>'
 };
 const lifeGoals=[
- {name:'Life skills',color:'c-blue',q:'What do I want to be able to do with confidence?'},
- {name:'Creative growth',color:'c-yellow',q:'What do I want to make, explore or express?'},
- {name:'Personality growth',color:'c-green',q:'Who do I want to become?'},
- {name:'Relationships & connection',color:'c-coral',q:'Who do I want to be closer to, and how?'}
+ {name:'Life skills',color:'c-blue'},
+ {name:'Creative growth',color:'c-yellow'},
+ {name:'Personality growth',color:'c-green'},
+ {name:'Relationships & connection',color:'c-coral'}
 ];
 // Creative Projects: one main topic branching into three kinds of project
 const branches=[
@@ -191,23 +191,38 @@ function setAnswers(key,items,msg){const [group,i]=key.split(':');data[group][i]
 function answerField(key,name,placeholder){return '<div class="answer-field"><ul class="tile-list bullets">'+answers(key).map((text,n)=>answerEdit&&answerEdit.key===key&&answerEdit.n===n?'<li><form class="bullet-form" data-edit-bullet><input name="text" value="'+esc(answerEdit.text)+'" maxlength="500" aria-label="Edit answer"><button class="primary">Save</button></form></li>':'<li><button class="bullet-text" data-action="edit-bullet" data-key="'+key+'" data-n="'+n+'" title="Edit">'+esc(text)+'</button><button class="bullet-del" data-action="delete-bullet" data-key="'+key+'" data-n="'+n+'" aria-label="Delete '+esc(text)+'">✕</button></li>').join('')+'</ul><form class="bullet-form" data-add-bullet="'+key+'"><input name="text" value="'+esc(answerDrafts[key]||'')+'" maxlength="500" autocomplete="off" aria-label="Add to '+esc(name)+'" placeholder="'+placeholder+'"><button class="primary">Enter</button></form></div>'}
 function horizonHTML(){return title('Horizons of Focus','Connect your purpose and vision to the actions you take every day.')+'<div class="board horizons">'+horizons.map((h,i)=>'<section class="tile-card '+h.color+'"><div class="tile-top">'+cardHead(i===4?'Projects':i===5?'Next Actions':h.name,esc(h.name))+'</div><p class="question">'+esc(h.q)+'</p><small>'+esc(h.alt)+' · Review '+esc(h.review.toLowerCase())+'</small>'+answerField('horizons:'+i,h.name,'Add an answer…')+(i===4?'<button class="tile-more" data-nav="Projects">Open '+data.projects.filter(p=>p.status==='Active').length+' active projects</button>':i===5?'<button class="tile-more" data-nav="Next Actions">Open '+nextTasks().length+' next actions</button>':'')+'</section>').join('')+'</div>'}
 // Lists whose entries can be broken down, with the words used for them
-const stepLists={lifeGoals:{add:'Add a goal…',step:'Sub-goal'},creative:{add:'Add a project…',step:'Step',plusOnly:true,clearDone:true}},hasSteps=key=>key.split(':')[0] in stepLists;
+const stepLists={lifeGoals:{add:'Add a goal…',step:'Sub-goal',inline:true},creative:{add:'Add a project…',step:'Step',clearDone:true}},hasSteps=key=>key.split(':')[0] in stepLists;
 // Sub-goals and steps are saved as "[ ] text" or "[x] text" lines under their goal, in the same text as the goals
 const stepOf=line=>{const m=/^\[([ x])\]\s+(.+)$/.exec(line);return m&&{done:m[1]==='x',text:m[2]}};
 const stepLine=(text,done)=>'['+(done?'x':' ')+'] '+text;
 function goalTree(key){const goals=[];answers(key).forEach((line,n)=>{const step=goals.length?stepOf(line):null;if(step)goals.at(-1).steps.push({...step,n});else goals.push({text:line,n,steps:[]})});return goals}
+const at=(key,n)=>'data-key="'+key+'" data-n="'+n+'"';
+const editing=(key,n)=>answerEdit&&answerEdit.key===key&&answerEdit.n===n;
+const editForm=()=>'<form class="bullet-form" data-edit-bullet><input name="text" value="'+esc(answerEdit.text)+'" maxlength="500" aria-label="Edit"><button class="primary">Save</button></form>';
+const delButton=(key,x)=>'<button class="bullet-del" data-action="delete-bullet" '+at(key,x.n)+' aria-label="Delete '+esc(x.text)+'">✕</button>';
+const stepCells=(key,x)=>editing(key,x.n)?editForm():'<input type="checkbox" data-step '+at(key,x.n)+' aria-label="'+esc(x.text)+'" '+(x.done?'checked':'')+'><button class="step-text '+(x.done?'done':'')+'" data-action="edit-bullet" '+at(key,x.n)+' title="Edit">'+esc(x.text)+'</button>'+delButton(key,x);
+const stepCount=g=>g.steps.filter(x=>x.done).length+' of '+g.steps.length+' done';
 function goalField(key,name){
- const words=stepLists[key.split(':')[0]],small=words.step.toLowerCase();
- const at=n=>'data-key="'+key+'" data-n="'+n+'"',editing=n=>answerEdit&&answerEdit.key===key&&answerEdit.n===n;
- const editForm='<form class="bullet-form" data-edit-bullet><input name="text" value="'+esc(answerEdit?.text)+'" maxlength="500" aria-label="Edit"><button class="primary">Save</button></form>';
- const del=x=>'<button class="bullet-del" data-action="delete-bullet" '+at(x.n)+' aria-label="Delete '+esc(x.text)+'">✕</button>';
- const stepRow=x=>'<li>'+(editing(x.n)?editForm:'<input type="checkbox" data-step '+at(x.n)+' aria-label="'+esc(x.text)+'" '+(x.done?'checked':'')+'><button class="step-text '+(x.done?'done':'')+'" data-action="edit-bullet" '+at(x.n)+' title="Edit">'+esc(x.text)+'</button>'+del(x))+'</li>';
- const goalRow=g=>{const adding=stepAdd&&stepAdd.key===key&&stepAdd.n===g.n,done=g.steps.filter(x=>x.done).length;
-  return '<li class="goal-item">'+(editing(g.n)?editForm:'<button class="bullet-text" data-action="edit-bullet" '+at(g.n)+' title="Edit">'+esc(g.text)+'</button>'+del(g))+
-  '<div class="steps">'+(g.steps.length?'<ul>'+g.steps.map(stepRow).join('')+'</ul>':'')+
-  (adding?'<form class="bullet-form" data-add-step><input name="text" value="'+esc(stepAdd.text)+'" maxlength="500" autocomplete="off" aria-label="'+words.step+' for '+esc(g.text)+'" placeholder="'+words.step+'…"><button class="primary">Enter</button></form>':'<button class="step-add" data-action="add-step" '+at(g.n)+' aria-label="Add a '+small+' to '+esc(g.text)+'">＋'+(words.plusOnly?'':' '+words.step)+'</button>')+
-  (g.steps.length&&!words.clearDone?'<small class="step-count">'+done+' of '+g.steps.length+' done</small>':'')+'</div></li>'};
+ const words=stepLists[key.split(':')[0]];
+ const goalRow=g=>{const adding=stepAdd&&stepAdd.key===key&&stepAdd.n===g.n;
+  const plus='<button class="step-add" data-action="add-step" '+at(key,g.n)+' aria-label="Add a '+words.step.toLowerCase()+' to '+esc(g.text)+'">＋</button>';
+  const input='<input name="text" value="'+esc(adding?stepAdd.text:'')+'" maxlength="500" autocomplete="off" enterkeyhint="done" aria-label="'+words.step+' for '+esc(g.text)+'"'+(words.inline?'':' placeholder="'+words.step+'…"')+'>';
+  // Goals type straight into a new checkbox line; projects get a small form
+  const rows=g.steps.map(x=>'<li>'+stepCells(key,x)+'</li>').join('')+(adding&&words.inline?'<li class="step-new"><span class="step-box"></span><form data-add-step data-inline>'+input+'</form></li>':'');
+  const below=words.inline?(g.steps.length?'<small class="step-count">'+stepCount(g)+'</small>':''):adding?'<form class="bullet-form" data-add-step>'+input+'<button class="primary">Enter</button></form>':plus;
+  return '<li class="goal-item">'+(editing(key,g.n)?editForm():'<button class="bullet-text" data-action="edit-bullet" '+at(key,g.n)+' title="Edit">'+esc(g.text)+'</button>'+(words.inline?plus:'')+delButton(key,g))+(rows||below?'<div class="steps">'+(rows?'<ul>'+rows+'</ul>':'')+below+'</div>':'')+'</li>'};
  return '<div class="answer-field"><ul class="tile-list bullets">'+goalTree(key).map(goalRow).join('')+'</ul><form class="bullet-form" data-add-bullet="'+key+'"><input name="text" value="'+esc(answerDrafts[key]||'')+'" maxlength="500" autocomplete="off" aria-label="Add to '+esc(name)+'" placeholder="'+words.add+'"><button class="primary">Enter</button></form></div>'}
+// Leaving a new sub-goal line keeps what was typed. The page is patched in place, not redrawn, so a tap that caused it still lands.
+document.addEventListener('focusout',e=>{
+ const form=e.target.closest?.('[data-inline]');if(!form||!stepAdd)return;
+ const row=form.closest('li'),{key,n}=stepAdd,text=stepAdd.text.trim(),mine=stepAdd;
+ if(!text){setTimeout(()=>{if(stepAdd===mine&&row.isConnected&&!row.contains(document.activeElement)&&!stepAdd.text){stepAdd=null;row.remove()}},300);return}
+ const goal=goalTree(key).find(g=>g.n===n);if(!goal)return;
+ stepAdd=null;const pos=n+goal.steps.length+1,items=answers(key),[group,i]=key.split(':');items.splice(pos,0,stepLine(text,false));data[group][i]=items.join('\n');save();
+ document.querySelectorAll('[data-key="'+key+'"][data-n]').forEach(x=>{if(Number(x.dataset.n)>=pos)x.dataset.n=Number(x.dataset.n)+1});
+ row.className='';row.innerHTML=stepCells(key,{n:pos,text,done:false});
+ const count=row.closest('.goal-item').querySelector('.step-count');if(count)count.textContent=stepCount(goalTree(key).find(g=>g.n===n));
+});
 function submitStep(form){
  const text=form.elements.text.value.trim(),{key,n}=stepAdd;if(!text){stepAdd=null;render();return}
  const goal=goalTree(key).find(g=>g.n===n);if(!goal){stepAdd=null;render();return}
@@ -217,7 +232,7 @@ function toggleStep(key,n,done){
  // Creative Projects steps leave the list when done, with a moment to undo
  if(done&&stepLists[key.split(':')[0]].clearDone){const before=answers(key),after=before.filter((_,k)=>k!==n);setAnswers(key,after);toast('Done and removed',()=>{if(answers(key).join('\n')===after.join('\n'))setAnswers(key,before,'Step restored');else toast('The list has changed since, so this can’t be undone')});return}
  setAnswers(key,answers(key).map((l,k)=>k===n&&stepOf(l)?stepLine(stepOf(l).text,done):l));document.querySelector('[data-step][data-key="'+key+'"][data-n="'+n+'"]')?.focus()}
-function lifeGoalsHTML(){return title('Areas of life goals','What you are growing toward, one area of life at a time.')+'<div class="goals">'+lifeGoals.map((g,i)=>'<section class="goal-card '+g.color+'"><div class="goal-banner"><svg viewBox="52 0 140 84" aria-hidden="true">'+goalArt[g.name]+'</svg><h2>'+esc(g.name)+'</h2></div><p class="question">'+esc(g.q)+'</p>'+goalField('lifeGoals:'+i,g.name)+'</section>').join('')+'</div>'}
+function lifeGoalsHTML(){return title('Areas of life goals','What you are growing toward, one area of life at a time.')+'<div class="goals">'+lifeGoals.map((g,i)=>'<section class="goal-card '+g.color+'"><div class="goal-banner"><svg viewBox="52 0 140 84" aria-hidden="true">'+goalArt[g.name]+'</svg><h2>'+esc(g.name)+'</h2></div>'+goalField('lifeGoals:'+i,g.name)+'</section>').join('')+'</div>'}
 // The whole tree shows at every size; phones swipe it sideways under a banner that stays put
 function creativeHTML(){return '<div class="tree-scroll" tabindex="0" role="region" aria-label="Creative Projects tree"><div class="tree"><header class="tree-root"><svg viewBox="0 0 224 100" aria-hidden="true">'+creativeArt+'</svg><h1>Creative Projects</h1></header><div class="tree-lines" aria-hidden="true"><i></i><i></i><i></i></div><div class="branches">'+
  branches.map((b,i)=>'<section class="branch goal-card '+b.color+'"><h2 class="branch-head"><span class="branch-icon">'+icon(b.name)+'</span><span>'+esc(b.name)+'</span></h2>'+goalField('creative:'+i,b.name)+'</section>').join('')+'</div></div></div>'}
