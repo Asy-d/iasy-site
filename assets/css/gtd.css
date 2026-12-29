@@ -298,8 +298,6 @@ td .day { border-radius: 10px; }
 .branch .bullets li:has(.bullet-text)::before { top: 9px; }
 .branch .step-text { padding: 7px 0; font-size: 11.44px; }
 .branch .steps li { display: block; min-height: 0; }
-/* The script moves the tree sideways; the browser keeps scrolling up and down */
-.tree-scroll { touch-action: pan-y pinch-zoom; }
 .swipe { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 .swipe-main { position: relative; z-index: 1; display: flex; align-items: flex-start; background: white; transition: transform .18s ease-out; }
 .swipe.open .swipe-main { transform: translateX(-40px); }

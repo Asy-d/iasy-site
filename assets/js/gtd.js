@@ -366,50 +366,43 @@ document.addEventListener('keydown',e=>{
  placeTask(id,zone,index);
  [...document.querySelectorAll('[data-move]')].find(b=>b.dataset.move===id)?.focus();
 });
-// Swiping the Creative Projects tree with a finger. The page follows the finger from the first few pixels, then glides
-// to a branch. A short swipe left on a row uncovers its ✕ instead.
-const REVEAL=70;let pan=null,glide=0;
+// Swiping the Creative Projects tree. The browser does all the scrolling itself; phones cancel a swipe that a script
+// tries to steer. This only watches: once the page has come to rest it lines up the next branch, always onward in the
+// direction of the swipe. A short, slow swipe left on a row uncovers its ✕ instead.
+const REVEAL=50;let swipe=null,glide=0,restTimer=0;
 const closeRows=except=>document.querySelectorAll('.swipe.open').forEach(x=>{if(x!==except)x.classList.remove('open')});
-const treeStops=tree=>{const max=tree.scrollWidth-tree.clientWidth,all=[...tree.querySelectorAll('.branch')],first=all[0].offsetLeft;return [...new Set(all.map(b=>Math.min(max,b.offsetLeft-first)))]};
-const nearest=(stops,x)=>stops.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
+const treeEnd=tree=>tree.scrollWidth-tree.clientWidth;
 function glideTo(tree,to){
- cancelAnimationFrame(glide);const from=tree.scrollLeft,start=performance.now(),ms=matchMedia('(prefers-reduced-motion: reduce)').matches?1:280;
+ cancelAnimationFrame(glide);glide=0;const from=tree.scrollLeft;if(Math.abs(to-from)<1)return;
+ const start=performance.now(),ms=matchMedia('(prefers-reduced-motion: reduce)').matches?1:260;
  const step=now=>{const t=Math.min(1,Math.max(0,(now-start)/ms));tree.scrollLeft=from+(to-from)*(1-(1-t)**3);glide=t<1&&tree.isConnected?requestAnimationFrame(step):0};
  glide=requestAnimationFrame(step);
 }
-function endPan(e,cancelled){
- if(!pan||e.pointerId!==pan.pointer)return;const {tree,row,on,caught,from,wasOpen,moves}=pan,dx=e.clientX-pan.x;pan=null;
- if(!on&&wasOpen&&!e.target.closest('.bullet-del')){row.classList.remove('open');ignoreClicksUntil=performance.now()+120}
- if(!on){if(caught)glideTo(tree,nearest(treeStops(tree),tree.scrollLeft));return}
- ignoreClicksUntil=performance.now()+120;
- const stops=treeStops(tree),home=nearest(stops,from);
- if(cancelled){row?.classList.remove('open');glideTo(tree,home);return}
- if(row?.classList.contains('open')&&!wasOpen){glideTo(tree,home);return}
- const recent=moves.filter(m=>e.timeStamp-m.t<100),speed=recent.length>1?(recent.at(-1).x-recent[0].x)/Math.max(1,recent.at(-1).t-recent[0].t):0;
- // A clear swipe moves one branch along, or further only if the finger itself went that far
- let to=nearest(stops,tree.scrollLeft);
- if(to===home&&Math.abs(dx)>30&&dx*speed>=0)to=stops[Math.max(0,Math.min(stops.length-1,stops.indexOf(home)-Math.sign(dx)))];
+function treeAtRest(){
+ if(!swipe||swipe.down)return;const {tree,row,from}=swipe;swipe=null;if(!tree.isConnected||drag?.held)return;
+ const all=[...tree.querySelectorAll('.branch')],stops=[...new Set(all.map(b=>Math.min(treeEnd(tree),b.offsetLeft-all[0].offsetLeft)))];
+ const nearest=x=>stops.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a),now=tree.scrollLeft,home=nearest(from);
+ if(row?.classList.contains('open')){if(now-from<REVEAL+20){glideTo(tree,home);return}row.classList.remove('open')}
+ let to=nearest(now);
+ if(to===home&&Math.abs(now-from)>8)to=stops[Math.max(0,Math.min(stops.length-1,stops.indexOf(home)+Math.sign(now-from)))];
  glideTo(tree,to);
 }
-document.addEventListener('pointerdown',e=>{
- if(e.pointerType==='mouse'||!e.isPrimary)return;
- const row=e.target.closest?.('.swipe');closeRows(row);
- const tree=e.target.closest?.('.tree-scroll');if(!tree)return;
- const caught=glide!==0;cancelAnimationFrame(glide);glide=0;
- pan={tree,row,caught,pointer:e.pointerId,x:e.clientX,y:e.clientY,from:tree.scrollLeft,wasOpen:!!row?.classList.contains('open'),moves:[],on:false};
-});
-document.addEventListener('pointermove',e=>{
- if(!pan||e.pointerId!==pan.pointer)return;
- if(drag?.held){pan=null;return}
- const dx=e.clientX-pan.x,dy=e.clientY-pan.y,{tree,row}=pan;
- if(!pan.on){if(Math.abs(dx)<5||Math.abs(dx)<=Math.abs(dy))return;pan.on=true;if(drag?.waiting)endDrag(false)}
- pan.moves.push({x:e.clientX,t:e.timeStamp});if(pan.moves.length>12)pan.moves.shift();
- tree.scrollLeft=pan.from-dx;
+const waitForRest=()=>{clearTimeout(restTimer);restTimer=setTimeout(treeAtRest,90)};
+document.addEventListener('touchstart',e=>{
+ const row=e.target.closest?.('.swipe'),tree=e.target.closest?.('.tree-scroll');closeRows(row);if(!tree)return;
+ cancelAnimationFrame(glide);glide=0;clearTimeout(restTimer);
+ const t=e.touches[0];swipe={tree,row,x:t.clientX,y:t.clientY,from:swipe?.tree===tree?swipe.from:tree.scrollLeft,wasOpen:!!row?.classList.contains('open'),down:true};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+ if(!swipe?.down||!swipe.row||drag?.held)return;const {tree,row,wasOpen}=swipe,t=e.touches[0],dx=t.clientX-swipe.x;
+ if(Math.abs(dx)<=Math.abs(t.clientY-swipe.y))return;
  // On the last branch there is nowhere further to go, so any swipe left means ✕
- if(row){const last=pan.from>=tree.scrollWidth-tree.clientWidth-1;row.classList.toggle('open',pan.wasOpen?dx<0&&last:dx<-16&&(last||dx>-REVEAL))}
-});
-document.addEventListener('pointerup',e=>endPan(e,false));
-document.addEventListener('pointercancel',e=>endPan(e,true));
+ const last=swipe.from>=treeEnd(tree)-1;row.classList.toggle('open',wasOpen?dx<0&&last:dx<-16&&(last||dx>-REVEAL));
+},{passive:true});
+for(const type of ['touchend','touchcancel'])document.addEventListener(type,e=>{if(swipe&&!e.touches.length){swipe.down=false;waitForRest()}},{passive:true});
+document.addEventListener('scroll',e=>{if(swipe&&!swipe.down&&e.target===swipe.tree)waitForRest()},{capture:true,passive:true});
+// Tapping a row that shows its ✕ just puts the ✕ away
+document.addEventListener('click',e=>{const row=e.target.closest?.('.swipe.open');if(row&&!e.target.closest('.bullet-del')){e.preventDefault();e.stopImmediatePropagation();row.classList.remove('open')}},true);
 document.addEventListener('keydown',e=>{
  const step={ArrowUp:-1,ArrowDown:1}[e.key],handle=e.target.closest?.('[data-move-goal]');if(!handle||!step||!e.altKey||drag)return;
  e.preventDefault();
