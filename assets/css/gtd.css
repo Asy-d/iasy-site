@@ -196,6 +196,12 @@ td .day { border-radius: 10px; }
 .check-meta span { display: inline-flex; align-items: center; gap: 5px; }
 .check-meta svg { width: 17px; height: 17px; flex: none; color: var(--accent-ink); }
 .check-edit { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--ink-2); }
+.check-move { flex: none; align-self: stretch; display: grid; place-items: center; width: 40px; margin: -11px 0; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.check-move:hover { background: none; color: var(--ink); }
+.check-move:active { transform: none; }
+.check-move svg { width: 20px; height: 20px; }
+.check-row.is-moving { position: relative; z-index: 2; box-shadow: 0 10px 24px -8px rgba(28, 37, 65, .45); }
+.is-moving .check-move { cursor: grabbing; }
 .check-edit svg { width: 16px; height: 16px; }
 
 /* Icons */
