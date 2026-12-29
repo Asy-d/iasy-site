@@ -284,6 +284,31 @@ td .day { border-radius: 10px; }
   .view-toggle button { flex: 1; }
   .list-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -13px; padding: 4px 13px; margin-bottom: 18px; }
 }
+/* My Lists on phones: white cards two across, with a round icon and coloured title.
+   The full count is left out here: the rows plus "N more" already give it. */
+@media (max-width: 580px) {
+  .lists-board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lists-board .tile-card.tile-card:nth-child(n) { grid-column: auto; }
+  .lists-board .tile-card { --label: #4b5470; position: relative; gap: 6px; min-height: 210px; padding: 12px 12px 54px; border: 1px solid var(--line); border-radius: 18px; background: white; }
+  .lists-board .c-yellow { --label: #8a6500; }
+  .lists-board .c-green { --label: #1b7a58; }
+  .lists-board .c-blue { --label: #0c6fb8; }
+  .lists-board .c-purple { --label: #6f4fc4; }
+  .lists-board .c-coral { --label: #c43b27; }
+  .lists-board .tile-top { flex-wrap: nowrap; }
+  .lists-board .tile-icon { flex: none; margin: 0; }
+  .lists-board .tile-icon svg { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--label); color: white; }
+  .lists-board .tile-top h2 { font-size: 14px; letter-spacing: -.01em; }
+  .lists-board .tile-link { min-height: 34px; color: var(--label); }
+  .lists-board .tile-count { display: none; }
+  .lists-board .tile-list { gap: 0; }
+  .lists-board .tile-row { min-height: 40px; padding: 8px 0; border: 0; border-radius: 6px; background: none; font-size: 14px; line-height: 1.35; }
+  .lists-board li + li { border-top: 1px solid var(--line); }
+  .lists-board .tile-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .lists-board .tile-empty { padding: 8px 0; border: 0; }
+  .lists-board .tile-more { position: absolute; left: 12px; bottom: 9px; min-height: 36px; }
+  .lists-board .tile-add { position: absolute; right: 9px; bottom: 9px; width: 36px; height: 36px; border-radius: 50%; background: var(--chip); }
+}
 
 @media (max-width: 850px) {
   .sidebar { visibility: hidden; transition: transform .2s, visibility .2s; }
