@@ -276,6 +276,24 @@ td .day { border-radius: 10px; }
 .goal-card.c-yellow { --dot: #ecbb2c; }
 .goal-card.c-green { --dot: #35b58a; }
 .goal-card.c-coral { --dot: #f4624d; }
+.goal-card.c-purple { --dot: #a083e8; }
+
+/* Creative Projects tree */
+.tree-root { position: relative; display: flex; align-items: center; height: 132px; padding-left: 28px; overflow: hidden; border-radius: var(--radius); background: var(--ink); color: white; box-shadow: var(--shadow); }
+.tree-root h1 { max-width: calc(100% - 290px); }
+.tree-root svg { position: absolute; right: 24px; bottom: 0; width: 251px; height: 112px; }
+.tree-lines, .branches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--gap); --gap: 20px; }
+.tree-lines i { position: relative; height: 36px; }
+.tree-lines i::before, .tree-lines i::after, .tree-lines i:nth-child(2)::before { content: ""; position: absolute; background: #9aa3b8; }
+.tree-lines i::before { left: calc(50% - 1px); top: 17px; bottom: 0; width: 2px; }
+.tree-lines i:nth-child(2)::before { top: 0; }
+.tree-lines i::after { top: 17px; height: 2px; left: calc(var(--gap) / -2); right: calc(var(--gap) / -2); }
+.tree-lines i:first-child::after { left: calc(50% - 1px); }
+.tree-lines i:last-child::after { right: calc(50% - 1px); }
+.branch-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 20px; border: 0; border-radius: 0; background: var(--tint); color: var(--ink); font: inherit; font-size: 18px; line-height: 1.15; text-align: left; }
+.branch-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: var(--tone); }
+.branch-icon svg { width: 20px; height: 20px; }
+.branch .answer-field { padding: 14px 20px 20px; }
 .question { font-weight: 500; }
 .horizons .tile-card > small { color: var(--ink-2); margin-top: -6px; }
 .bullets li { display: flex; align-items: flex-start; gap: 4px; }
@@ -318,6 +336,23 @@ td .day { border-radius: 10px; }
   .view-toggle button { flex: 1; }
   .list-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -13px; padding: 4px 13px; margin-bottom: 18px; }
 }
+/* Creative Projects on phones: the branches stay side by side and the open one fills the width below */
+@media (max-width: 680px) {
+  .tree-root { height: 96px; padding-left: 18px; border-radius: 18px; }
+  .tree-root h1 { max-width: calc(100% - 172px); font-size: 26px; }
+  .tree-root svg { right: 10px; width: 157px; height: 70px; }
+  .tree-lines, .branches { --gap: 8px; }
+  .tree-lines i { height: 28px; }
+  .tree-lines i::before, .tree-lines i::after { top: 13px; }
+  .branch { display: contents; }
+  .branch h2 { grid-row: 1; min-width: 0; }
+  .branch-head { flex-direction: column; justify-content: center; gap: 8px; height: 100%; min-height: 96px; padding: 12px 4px; border: 2px solid transparent; border-radius: 16px; font-size: 14px; letter-spacing: -.01em; text-align: center; }
+  .branch-head:hover { background: var(--tint); }
+  .is-open .branch-head { border-color: var(--ink); }
+  .branch .answer-field { grid-row: 2; grid-column: 1 / -1; margin-top: 12px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 18px; }
+  .branch .step-add { min-height: 36px; }
+}
+
 /* My Lists and Areas of life goals on phones: white cards two across.
    In My Lists the full count is left out here: the rows plus "N more" already give it. */
 @media (max-width: 580px) {
