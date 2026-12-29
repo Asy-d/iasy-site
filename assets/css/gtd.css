@@ -474,3 +474,13 @@ td .day { border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Private planner at /gtd2: the password screen */
+.app[hidden], .lock[hidden] { display: none; }
+.lock { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 20px; }
+.lock-card { width: min(360px, 100%); padding: 28px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); box-shadow: var(--shadow); }
+.lock-card h1 { margin: 0 0 20px; font-size: 26px; }
+.lock-card input[type=password] { width: 100%; font-size: 16px; }
+.lock-card button { width: 100%; margin-top: 12px; }
+.lock-card .note { min-height: 20px; margin: 12px 0 0; }
+.lock-card .note.bad { color: #b3321f; }
