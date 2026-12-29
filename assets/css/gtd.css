@@ -298,20 +298,23 @@ td .day { border-radius: 10px; }
 .branch .bullets li:has(.bullet-text)::before { top: 9px; }
 .branch .step-text { padding: 7px 0; font-size: 11.44px; }
 .branch .steps li { display: block; min-height: 0; }
-.swipe { display: flex; flex: 1; min-width: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.swipe::-webkit-scrollbar { display: none; }
-.swipe-main { flex: 0 0 100%; min-width: 0; display: flex; align-items: flex-start; scroll-snap-align: start; }
-.swipe .bullet-del { align-self: center; width: 40px; scroll-snap-align: end; color: #c43b27; }
+/* The script moves the tree sideways; the browser keeps scrolling up and down */
+.tree-scroll { touch-action: pan-y pinch-zoom; }
+.swipe { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.swipe-main { position: relative; z-index: 1; display: flex; align-items: flex-start; background: white; transition: transform .18s ease-out; }
+.swipe.open .swipe-main { transform: translateX(-40px); }
+.swipe .bullet-del { position: absolute; top: 0; right: 0; width: 40px; height: 100%; color: #c43b27; }
+.swipe:has(.bullet-del:focus-visible) .swipe-main { transform: translateX(-40px); }
 .tick { display: grid; place-items: start; flex: none; width: 22px; min-height: 31px; margin: 0; padding-top: 9px; cursor: pointer; }
 .branch .steps .tick input { width: 13px; height: 13px; margin: 0; }
 .branch [data-add-step] { align-items: center; }
 .branch [data-add-step] .step-add { flex: none; min-width: 32px; min-height: 36px; margin: 0; text-align: center; }
 .branch:has(.is-moving) .branch-head { border-radius: 17px 17px 0 0; }
-.tree-scroll:has(.is-moving) { scroll-snap-type: none; }
 @media (hover: hover) {
-  .swipe { overflow: visible; }
-  .swipe-main { flex: 1; }
-  .swipe .bullet-del { width: 28px; opacity: 0; }
+  .swipe { display: flex; overflow: visible; }
+  .swipe-main { flex: 1; min-width: 0; }
+  .swipe.open .swipe-main, .swipe:has(.bullet-del:focus-visible) .swipe-main { transform: none; }
+  .swipe .bullet-del { position: static; align-self: center; width: 28px; height: 28px; opacity: 0; }
   .swipe:hover .bullet-del, .swipe:focus-within .bullet-del { opacity: 1; }
 }
 .branch .bullet-form input::placeholder { font-size: 12.6px; }
@@ -378,14 +381,14 @@ td .day { border-radius: 10px; }
 }
 /* Creative Projects on phones: swipe sideways through the branches; the banner stays in view */
 @media (max-width: 680px) {
-  .tree-scroll { --edge: clamp(18px, 4vw, 54px); container-type: inline-size; margin-inline: calc(var(--edge) * -1); padding: 0 var(--edge) 40px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-width: none; }
+  .tree-scroll { --edge: clamp(18px, 4vw, 54px); container-type: inline-size; margin-inline: calc(var(--edge) * -1); padding: 0 var(--edge) 40px; overflow-x: auto; scrollbar-width: none; }
   /* Narrow enough that the middle branch's line always meets the banner */
   .tree { width: calc(3 * clamp(184px, (100cqw - 40px) / 1.5, 240px) + 24px); }
   .tree-root { position: sticky; left: 0; z-index: 1; width: 100cqw; height: 96px; padding-left: 18px; border-radius: 18px; box-shadow: none; }
   .tree-root h1 { max-width: calc(100% - 172px); font-size: 26px; }
   .tree-root svg { right: 10px; width: 157px; height: 70px; }
   .tree-lines, .branches { --gap: 12px; }
-  .branch { scroll-snap-align: start; border-radius: 18px; }
+  .branch { border-radius: 18px; }
   .branch-head { min-height: 58px; padding: 10px 14px; font-size: 17px; }
   .branch .answer-field { padding: 12px 14px 14px; }
   .branch .step-add { min-height: 36px; }

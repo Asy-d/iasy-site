@@ -205,7 +205,6 @@ const stepCells=(key,x)=>{
  const box='<input type="checkbox" data-step '+at(key,x.n)+' aria-label="'+esc(x.text)+'">',text='<button class="step-text" data-action="edit-bullet" '+at(key,x.n)+' title="Edit">'+esc(x.text)+'</button>';
  return key.startsWith('creative')?swipeRow('<label class="tick">'+box+'</label>'+text,delButton(key,x)):box+text+delButton(key,x)};
 // On Creative Projects ✕ is out of sight: swiping a row left uncovers it, and a mouse sees it on hover.
-// Each row is a small sideways scroller, so swiping again carries on to the next branch.
 const swipeRow=(main,del)=>'<div class="swipe"><div class="swipe-main">'+main+'</div>'+del+'</div>';
 function goalField(key,name){
  const words=stepLists[key.split(':')[0]];
@@ -255,7 +254,7 @@ function habitsHTML(){let days=Array.from({length:7},(_,i)=>addDays(habitWeek,i)
 function getReview(){return data.reviews[reviewWeek] ||= {checks:Array(11).fill(false),reflection:''}}
 function reviewHTML(){let r=getReview(),n=r.checks.filter(Boolean).length,i=0;return title('Weekly Review','Clear your mind, bring your system up to date and make space for new possibilities.')+'<div class="card"><div class="habit-toolbar"><div><h2>'+pretty(reviewWeek)+' – '+pretty(addDays(reviewWeek,6))+'</h2><small>'+n+' of 11 review steps</small></div><div class="mini-actions" style="margin:0">'+btn('‹','review-prev','aria-label="Previous review week"')+btn('This week','review-current')+btn('›','review-next','aria-label="Next review week"')+'</div></div>'+progress(n,11)+'</div><div class="grid section">'+reviewGroups.map(([name,items])=>'<section class="card"><h2>'+name+'</h2>'+items.map(t=>{let index=i++;return '<div class="review-line"><input id="check-'+index+'" type="checkbox" data-review="'+index+'" '+(r.checks[index]?'checked':'')+'><label for="check-'+index+'">'+esc(t)+'</label></div>'}).join('')+'</section>').join('')+'</div><section class="card section"><h2>Reflection</h2><p class="sub">What moved forward? What no longer serves me? Which habit or project needs a different approach?</p><textarea id="reviewReflection" aria-label="Weekly reflection" style="margin-top:12px" rows="5" placeholder="Write your reflection…">'+esc(r.reflection)+'</textarea></section>'}
 function settingsHTML(){return title('Settings & Data','Manage your planner and keep a portable backup.')+'<section class="card settings-card"><h2>Your data</h2><p>All planner data is stored in this browser for this website origin. It is not uploaded or synced. Export regularly, especially before changing devices or site domains.</p><div class="mini-actions">'+btn('Export JSON backup','export','','primary')+btn('Import JSON backup','import')+'</div><p class="note">Import replaces the current planner after confirmation.</p></section><section class="card settings-card"><h2>Starter examples</h2><p>Load sample projects, actions, horizons and habits inspired by a creative practice. This only works when your planner has no records.</p>'+btn('Load example planner','sample')+'</section><section class="card settings-card"><h2>Reset planner</h2><p>Clears all planner records on this browser. Export first if you want to keep them.</p>'+btn('Delete all planner data','reset','','danger')+'</section><section class="card settings-card"><h2>About</h2><p>Based on David Allen’s Getting Things Done method. Today’s intentions, energy categories and habit tracking are optional adaptations. No account or analytics. Your planner data never leaves this browser.</p></section>'}
-function render(){const swiped=document.querySelector('.tree-scroll')?.scrollLeft;sidebar();$('todayDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});showStorage();$('content').innerHTML=page==='Today'?todayHTML():page==='My Lists'?boardHTML():isList(page)?listPage():page==='Horizons'?horizonHTML():page==='Areas of life goals'?lifeGoalsHTML():page==='Creative Projects'?creativeHTML():page==='Habits'?habitsHTML():page==='Weekly Review'?reviewHTML():settingsHTML();const tree=document.querySelector('.tree-scroll');if(tree&&swiped)tree.scrollLeft=swiped;const tab=document.querySelector('.list-tabs .active');if(tab)tab.parentElement.scrollLeft=tab.offsetLeft-60}
+function render(){const swiped=document.querySelector('.tree-scroll')?.scrollLeft;sidebar();$('todayDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});showStorage();$('content').innerHTML=page==='Today'?todayHTML():page==='My Lists'?boardHTML():isList(page)?listPage():page==='Horizons'?horizonHTML():page==='Areas of life goals'?lifeGoalsHTML():page==='Creative Projects'?creativeHTML():page==='Habits'?habitsHTML():page==='Weekly Review'?reviewHTML():settingsHTML();const tree=document.querySelector('.tree-scroll');if(tree&&swiped)tree.scrollLeft=swiped;document.querySelectorAll('[data-move-goal]').forEach(x=>x.addEventListener('touchmove',holdStill,{passive:false}));const tab=document.querySelector('.list-tabs .active');if(tab)tab.parentElement.scrollLeft=tab.offsetLeft-60}
 function modal(title,body,handler,deleteId='',deleteAction=''){modalHandler=handler;$('modalContent').innerHTML='<div class="modal-head"><h2>'+esc(title)+'</h2><button type="button" class="ghost" data-action="close-modal" aria-label="Close">✕</button></div>'+body+'<div class="modal-actions">'+(deleteId?'<button type="button" class="danger" data-action="'+deleteAction+'" data-id="'+esc(deleteId)+'">Delete</button>':'')+'<button type="button" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save</button></div>';$('modal').showModal();$('modalContent').querySelector('input,textarea,select')?.focus()}
 function field(name,label,value='',type='text',extra=''){return '<div><label for="f-'+name+'">'+label+'</label><input id="f-'+name+'" name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></div>'}
 function areaField(value){let choices=[...new Set([...areas,...data.tasks.map(t=>t.area).filter(Boolean),...data.projects.map(p=>p.area).filter(Boolean),...data.habits.map(h=>h.area).filter(Boolean)])];return '<div><label for="f-area">Life area</label><input id="f-area" name="area" list="life-areas" value="'+esc(value)+'" placeholder="Choose or type your own" maxlength="100"><datalist id="life-areas">'+choices.map(a=>'<option value="'+esc(a)+'"></option>').join('')+'</datalist></div>'}
@@ -339,7 +338,9 @@ function endDrag(keep){
 }
 document.addEventListener('click',e=>{if(performance.now()<ignoreClicksUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('contextmenu',e=>{if(drag?.kind===dragKinds.goal)e.preventDefault()});
-$('content').addEventListener('touchmove',e=>{if(drag?.held&&e.cancelable)e.preventDefault()},{passive:false});
+// Keeps the page still under a lifted goal. render() adds it to the goals alone, because the browser has to wait for a
+// listener like this before it scrolls.
+function holdStill(e){if(drag?.held&&e.cancelable)e.preventDefault()}
 document.addEventListener('pointerdown',e=>{
  const handle=e.target.closest?.('[data-move],[data-move-goal]');if(!handle||e.button!==0||drag)return;
  const task=handle.matches('[data-move]'),kind=task?dragKinds.task:dragKinds.goal,row=handle.closest(kind.row),home=row.getBoundingClientRect(),waiting=!task&&e.pointerType!=='mouse';
@@ -365,6 +366,50 @@ document.addEventListener('keydown',e=>{
  placeTask(id,zone,index);
  [...document.querySelectorAll('[data-move]')].find(b=>b.dataset.move===id)?.focus();
 });
+// Swiping the Creative Projects tree with a finger. The page follows the finger from the first few pixels, then glides
+// to a branch. A short swipe left on a row uncovers its ✕ instead.
+const REVEAL=70;let pan=null,glide=0;
+const closeRows=except=>document.querySelectorAll('.swipe.open').forEach(x=>{if(x!==except)x.classList.remove('open')});
+const treeStops=tree=>{const max=tree.scrollWidth-tree.clientWidth,all=[...tree.querySelectorAll('.branch')],first=all[0].offsetLeft;return [...new Set(all.map(b=>Math.min(max,b.offsetLeft-first)))]};
+const nearest=(stops,x)=>stops.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
+function glideTo(tree,to){
+ cancelAnimationFrame(glide);const from=tree.scrollLeft,start=performance.now(),ms=matchMedia('(prefers-reduced-motion: reduce)').matches?1:280;
+ const step=now=>{const t=Math.min(1,Math.max(0,(now-start)/ms));tree.scrollLeft=from+(to-from)*(1-(1-t)**3);glide=t<1&&tree.isConnected?requestAnimationFrame(step):0};
+ glide=requestAnimationFrame(step);
+}
+function endPan(e,cancelled){
+ if(!pan||e.pointerId!==pan.pointer)return;const {tree,row,on,caught,from,wasOpen,moves}=pan,dx=e.clientX-pan.x;pan=null;
+ if(!on&&wasOpen&&!e.target.closest('.bullet-del')){row.classList.remove('open');ignoreClicksUntil=performance.now()+120}
+ if(!on){if(caught)glideTo(tree,nearest(treeStops(tree),tree.scrollLeft));return}
+ ignoreClicksUntil=performance.now()+120;
+ const stops=treeStops(tree),home=nearest(stops,from);
+ if(cancelled){row?.classList.remove('open');glideTo(tree,home);return}
+ if(row?.classList.contains('open')&&!wasOpen){glideTo(tree,home);return}
+ const recent=moves.filter(m=>e.timeStamp-m.t<100),speed=recent.length>1?(recent.at(-1).x-recent[0].x)/Math.max(1,recent.at(-1).t-recent[0].t):0;
+ // A clear swipe moves one branch along, or further only if the finger itself went that far
+ let to=nearest(stops,tree.scrollLeft);
+ if(to===home&&Math.abs(dx)>30&&dx*speed>=0)to=stops[Math.max(0,Math.min(stops.length-1,stops.indexOf(home)-Math.sign(dx)))];
+ glideTo(tree,to);
+}
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'||!e.isPrimary)return;
+ const row=e.target.closest?.('.swipe');closeRows(row);
+ const tree=e.target.closest?.('.tree-scroll');if(!tree)return;
+ const caught=glide!==0;cancelAnimationFrame(glide);glide=0;
+ pan={tree,row,caught,pointer:e.pointerId,x:e.clientX,y:e.clientY,from:tree.scrollLeft,wasOpen:!!row?.classList.contains('open'),moves:[],on:false};
+});
+document.addEventListener('pointermove',e=>{
+ if(!pan||e.pointerId!==pan.pointer)return;
+ if(drag?.held){pan=null;return}
+ const dx=e.clientX-pan.x,dy=e.clientY-pan.y,{tree,row}=pan;
+ if(!pan.on){if(Math.abs(dx)<5||Math.abs(dx)<=Math.abs(dy))return;pan.on=true;if(drag?.waiting)endDrag(false)}
+ pan.moves.push({x:e.clientX,t:e.timeStamp});if(pan.moves.length>12)pan.moves.shift();
+ tree.scrollLeft=pan.from-dx;
+ // On the last branch there is nowhere further to go, so any swipe left means ✕
+ if(row){const last=pan.from>=tree.scrollWidth-tree.clientWidth-1;row.classList.toggle('open',pan.wasOpen?dx<0&&last:dx<-16&&(last||dx>-REVEAL))}
+});
+document.addEventListener('pointerup',e=>endPan(e,false));
+document.addEventListener('pointercancel',e=>endPan(e,true));
 document.addEventListener('keydown',e=>{
  const step={ArrowUp:-1,ArrowDown:1}[e.key],handle=e.target.closest?.('[data-move-goal]');if(!handle||!step||!e.altKey||drag)return;
  e.preventDefault();
