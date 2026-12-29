@@ -317,10 +317,24 @@ td .day { border-radius: 10px; }
 .steps .bullet-del { height: 32px; }
 .step-add { padding: 6px 0; border: 0; background: none; color: var(--accent-ink); font-size: 13px; }
 .goals .step-add { flex: none; width: 28px; height: 28px; padding: 0; font-size: 14px; }
+.goals .steps li { min-height: 30.4px; }
+.goals .step-text { padding: 5.4px 0; }
+.goals .steps input[type=checkbox], .step-box { width: 14.4px; height: 14.4px; margin-top: 8px; }
+.goals .steps .bullet-del { height: 30.4px; }
+.goal-move { flex: none; display: grid; place-items: center; width: 24px; height: 28px; margin-left: -4px; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.goal-move:hover { background: none; color: var(--ink); }
+.goal-move svg { width: 16px; height: 16px; }
+.goals .bullets .goal-item { padding-left: 0; }
+.goals .bullets .goal-item::before { content: none; }
+.goals .steps { padding-left: 28px; }
+.goal-item.is-moving { z-index: 2; border-radius: 10px; background: white; opacity: .9; box-shadow: 0 10px 24px -8px rgba(28, 37, 65, .45); }
+.goal-card:has(.is-moving) { position: relative; z-index: 2; overflow: visible; }
+.goal-card:has(.is-moving) .goal-banner { border-radius: 17px 17px 0 0; }
+.goal-card.drop-zone { outline: 2px solid var(--blue); }
 .step-new form { flex: 1; min-width: 0; }
 .step-new input { padding: 4px 0; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: none; font-size: 13px; }
 .step-new input:focus-visible { outline: 0; border-color: var(--blue); box-shadow: 0 1px 0 var(--blue); }
-.step-box { flex: none; width: 18px; height: 18px; margin-top: 7px; border: 1px solid var(--line-strong); border-radius: 3px; }
+.step-box { flex: none; border: 1px solid var(--line-strong); border-radius: 3px; }
 .step-text:hover, .step-add:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
 .bullet-form { display: flex; gap: 8px; width: 100%; }
 .bullet-form input { flex: 1; min-width: 0; border-radius: 12px; }
@@ -402,15 +416,16 @@ td .day { border-radius: 10px; }
   .goals .goal-banner h2 { max-width: calc(100% - 66px); font-size: 13px; letter-spacing: -.02em; }
   .goals .answer-field { padding: 6px 12px 12px; }
   .goals .bullets { gap: 0; }
-  .goals .bullets li:has(.bullet-text) { padding-left: 0; }
-  .goals .bullets li:has(.bullet-text)::before { content: none; }
   .goals .goal-item { padding-bottom: 4px; }
   .goals .steps { padding-left: 0; }
-  .goals .step-add { width: 24px; height: 40px; }
-  .goals .bullet-del { width: 24px; }
+  .goals .step-add { width: 22px; height: 40px; }
+  .goals .bullet-del { width: 22px; }
   .goals .bullet-text { min-height: 40px; padding: 8px 0; font-size: 14px; line-height: 1.35; }
   .goals .bullet-del { height: 40px; margin-right: -6px; }
-  .goals .steps .bullet-del { height: 32px; }
+  .goals .steps .bullet-del { height: 30.4px; }
+  .goals .goal-item { gap: 2px; }
+  /* Reaches into the card's edge, so it is easy to grab without narrowing the text */
+  .goals .goal-move { width: 28px; height: 40px; margin-left: -12px; padding-left: 6px; }
   .goals .bullet-form { gap: 6px; }
   .goals .bullet-form input { padding: 8px 9px; }
   .goals .bullet-form input::placeholder { font-size: 14px; }
@@ -422,6 +437,9 @@ td .day { border-radius: 10px; }
 }
 @media (max-width: 359px) {
   .goals .goal-banner { padding-left: 9px; }
+  .goals .bullet-text { font-size: 12px; }
+  .goals .step-text { font-size: 11.5px; }
+  .goals .step-add, .goals .bullet-del { width: 18px; }
   .goals .goal-banner svg { right: 2px; width: 42px; height: 25px; }
   .goals .goal-banner h2 { max-width: calc(100% - 42px); font-size: 12.5px; }
   .goals .bullet-form { gap: 4px; }
