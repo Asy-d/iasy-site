@@ -302,8 +302,8 @@ td .day { border-radius: 10px; }
 .swipe::-webkit-scrollbar { display: none; }
 .swipe-main { flex: 0 0 100%; min-width: 0; display: flex; align-items: flex-start; scroll-snap-align: start; }
 .swipe .bullet-del { align-self: center; width: 40px; scroll-snap-align: end; color: #c43b27; }
-.tick { display: grid; place-items: start; flex: none; width: 24px; min-height: 31px; margin: 0; padding-top: 9px; cursor: pointer; }
-.branch .steps .tick input { width: 12.6px; height: 12.6px; margin: 0; }
+.tick { display: grid; place-items: start; flex: none; width: 22px; min-height: 31px; margin: 0; padding-top: 9px; cursor: pointer; }
+.branch .steps .tick input { width: 13px; height: 13px; margin: 0; }
 .branch [data-add-step] { align-items: center; }
 .branch [data-add-step] .step-add { flex: none; min-width: 32px; min-height: 36px; margin: 0; text-align: center; }
 .branch:has(.is-moving) .branch-head { border-radius: 17px 17px 0 0; }
@@ -330,13 +330,17 @@ td .day { border-radius: 10px; }
 .steps ul { flex: 0 0 100%; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .steps li { min-height: 32px; gap: 8px; }
 .steps input[type=checkbox] { margin: 7px 0 0; }
+/* Drawn here rather than by the browser, because iPhones draw their own shape and size */
+.steps input[type=checkbox], .step-box { box-sizing: border-box; padding: 0; border: 1px solid var(--ink); border-radius: 2px; background: white; }
+.steps input[type=checkbox] { -webkit-appearance: none; appearance: none; cursor: pointer; }
+.steps input[type=checkbox]:checked { background: var(--ink); }
 .step-text { flex: 1; min-width: 0; padding: 6px 0; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 400; text-align: left; overflow-wrap: anywhere; }
 .steps .bullet-del { height: 32px; }
 .step-add { padding: 6px 0; border: 0; background: none; color: var(--accent-ink); font-size: 13px; }
 .goals .step-add { flex: none; width: 28px; height: 28px; padding: 0; font-size: 14px; }
 .goals .steps li { min-height: 30.4px; }
 .goals .step-text { padding: 5.4px 0; }
-.goals .steps input[type=checkbox], .step-box { width: 14.4px; height: 14.4px; margin-top: 8px; }
+.goals .steps input[type=checkbox], .step-box { width: 14px; height: 14px; margin-top: 8px; }
 .goals .steps .bullet-del { height: 30.4px; }
 /* Held goals move, so a long press must not select text or open a menu */
 [data-move-goal] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -347,7 +351,7 @@ td .day { border-radius: 10px; }
 .step-new form { flex: 1; min-width: 0; }
 .step-new input { padding: 4px 0; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: none; font-size: 13px; }
 .step-new input:focus-visible { outline: 0; border-color: var(--blue); box-shadow: 0 1px 0 var(--blue); }
-.step-box { flex: none; border: 1px solid var(--line-strong); border-radius: 3px; }
+.step-box { flex: none; }
 .step-text:hover, .step-add:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
 .bullet-form { display: flex; gap: 8px; width: 100%; }
 .bullet-form input { flex: 1; min-width: 0; border-radius: 12px; }
