@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>My Life &amp; Work · GTD Planner</title>
+  <meta name="description" content="A personal Getting Things Done planner: capture, next actions, projects, horizons of focus, habits and a weekly review. Saved in your browser.">
+  <link rel="icon" type="image/png" href="/assets/images/blank-favicon.png?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/gtd.css?v=3">
+</head>
+<body>
+  <div class="app">
+    <aside id="sidebar" class="sidebar" aria-label="Navigation"></aside>
+    <div id="overlay" class="nav-overlay"></div>
+    <main class="main">
+      <header class="topbar">
+        <button id="menu" class="mobile-menu" aria-label="Open navigation">☰ Menu</button>
+        <div class="topbar-date" id="todayDate"></div>
+        <div class="top-actions">
+          <button id="captureBtn">＋ Capture</button>
+          <button id="addActionBtn" class="primary">＋ Next action</button>
+        </div>
+      </header>
+      <div id="storageAlert"></div>
+      <div id="content"></div>
+    </main>
+  </div>
+
+  <dialog id="modal"><form id="modalForm"><div id="modalContent"></div></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+
+  <script src="/assets/js/gtd.js?v=2"></script>
+</body>
+</html>
