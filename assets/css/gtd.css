@@ -321,13 +321,9 @@ td .day { border-radius: 10px; }
 .goals .step-text { padding: 5.4px 0; }
 .goals .steps input[type=checkbox], .step-box { width: 14.4px; height: 14.4px; margin-top: 8px; }
 .goals .steps .bullet-del { height: 30.4px; }
-.goal-move { flex: none; display: grid; place-items: center; width: 24px; height: 28px; margin-left: -4px; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.goal-move:hover { background: none; color: var(--ink); }
-.goal-move svg { width: 16px; height: 16px; }
-.goals .bullets .goal-item { padding-left: 0; }
-.goals .bullets .goal-item::before { content: none; }
-.goals .steps { padding-left: 28px; }
-.goal-item.is-moving { z-index: 2; border-radius: 10px; background: white; opacity: .9; box-shadow: 0 10px 24px -8px rgba(28, 37, 65, .45); }
+/* Held goals move, so a long press must not select text or open a menu */
+[data-move-goal] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.goal-item.is-moving { z-index: 2; cursor: grabbing; border-radius: 10px; background: white; opacity: .9; box-shadow: 0 10px 24px -8px rgba(28, 37, 65, .45); }
 .goal-card:has(.is-moving) { position: relative; z-index: 2; overflow: visible; }
 .goal-card:has(.is-moving) .goal-banner { border-radius: 17px 17px 0 0; }
 .goal-card.drop-zone { outline: 2px solid var(--blue); }
@@ -423,9 +419,8 @@ td .day { border-radius: 10px; }
   .goals .bullet-text { min-height: 40px; padding: 8px 0; font-size: 14px; line-height: 1.35; }
   .goals .bullet-del { height: 40px; margin-right: -6px; }
   .goals .steps .bullet-del { height: 30.4px; }
-  .goals .goal-item { gap: 2px; }
-  /* Reaches into the card's edge, so it is easy to grab without narrowing the text */
-  .goals .goal-move { width: 28px; height: 40px; margin-left: -12px; padding-left: 6px; }
+  .goals .bullets .goal-item { gap: 2px; padding-left: 0; }
+  .goals .bullets .goal-item::before { content: none; }
   .goals .bullet-form { gap: 6px; }
   .goals .bullet-form input { padding: 8px 9px; }
   .goals .bullet-form input::placeholder { font-size: 14px; }
@@ -437,9 +432,6 @@ td .day { border-radius: 10px; }
 }
 @media (max-width: 359px) {
   .goals .goal-banner { padding-left: 9px; }
-  .goals .bullet-text { font-size: 12px; }
-  .goals .step-text { font-size: 11.5px; }
-  .goals .step-add, .goals .bullet-del { width: 18px; }
   .goals .goal-banner svg { right: 2px; width: 42px; height: 25px; }
   .goals .goal-banner h2 { max-width: calc(100% - 42px); font-size: 12.5px; }
   .goals .bullet-form { gap: 4px; }

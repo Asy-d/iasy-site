@@ -210,8 +210,7 @@ function goalField(key,name){
   // Steps checked off before they were cleared automatically stay in the saved text but are not shown
   const rows=g.steps.filter(x=>!x.done).map(x=>'<li>'+stepCells(key,x)+'</li>').join('')+(adding&&words.inline?'<li class="step-new"><span class="step-box"></span><form data-add-step data-inline>'+input+'</form></li>':'');
   const below=words.inline?'':adding?'<form class="bullet-form" data-add-step>'+input+'<button class="primary">Enter</button></form>':plus;
-  const grip=words.inline?'<button type="button" class="goal-move" data-move-goal '+at(key,g.n)+' aria-label="Move '+esc(g.text)+'. Drag, or press the up and down arrow keys." title="Drag to move">'+icon('Move')+'</button>':'';
-  return '<li class="goal-item">'+(editing(key,g.n)?editForm():grip+'<button class="bullet-text" data-action="edit-bullet" '+at(key,g.n)+' title="Edit">'+esc(g.text)+'</button>'+(words.inline?plus:'')+delButton(key,g))+(rows||below?'<div class="steps">'+(rows?'<ul>'+rows+'</ul>':'')+below+'</div>':'')+'</li>'};
+  return '<li class="goal-item">'+(editing(key,g.n)?editForm():'<button class="bullet-text" data-action="edit-bullet" '+at(key,g.n)+(words.inline?' data-move-goal title="Tap to edit, or hold and drag to move" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"':' title="Edit"')+'>'+esc(g.text)+'</button>'+(words.inline?plus:'')+delButton(key,g))+(rows||below?'<div class="steps">'+(rows?'<ul>'+rows+'</ul>':'')+below+'</div>':'')+'</li>'};
  return '<div class="answer-field"><ul class="tile-list bullets">'+goalTree(key).map(goalRow).join('')+'</ul><form class="bullet-form" data-add-bullet="'+key+'"><input name="text" value="'+esc(answerDrafts[key]||'')+'" maxlength="500" autocomplete="off" aria-label="Add to '+esc(name)+'" placeholder="'+words.add+'"><button class="primary">Enter</button></form></div>'}
 // Leaving a new sub-goal line keeps what was typed. The page is patched in place, not redrawn, so a tap that caused it still lands.
 document.addEventListener('focusout',e=>{
@@ -312,23 +311,37 @@ function dragScroll(){
  if(by&&drag.moved){window.scrollBy({top:by,behavior:'instant'});placeDrag()}
  requestAnimationFrame(dragScroll);
 }
-function endDrag(keep){
- if(!drag)return;const {row,kind,moved,zone,index}=drag;drag=null;
- if(!row.isConnected||!moved)return;
- if(keep)kind.place(row,zone,index);else render();
-}
-document.addEventListener('pointerdown',e=>{
- const handle=e.target.closest?.('[data-move],[data-move-goal]');if(!handle||e.button!==0||drag)return;
- e.preventDefault();const kind=handle.matches('[data-move]')?dragKinds.task:dragKinds.goal,row=handle.closest(kind.row);
+// Goals have no handle: a finger holds the goal for a moment to pick it up, so taps still edit and swipes still scroll.
+// A mouse can drag straight away.
+const HOLD_MS=350;let ignoreClicksUntil=0;
+function liftDrag(){
+ drag.waiting=false;drag.held=true;drag.row.classList.add('is-moving');navigator.vibrate?.(10);
  // Keeps a sub-goal that is still being typed
  if(document.activeElement?.closest('[data-inline]'))document.activeElement.blur();
- const home=row.getBoundingClientRect();
- drag={row,kind,pointer:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,start:e.clientY,grabX:e.clientX-home.left,grab:e.clientY-home.top,moved:false};
  requestAnimationFrame(dragScroll);
+}
+function endDrag(keep){
+ if(!drag)return;const {row,kind,moved,zone,index,waiting,held,timer}=drag;drag=null;clearTimeout(timer);
+ if(waiting||!row.isConnected)return;
+ if(held||moved)ignoreClicksUntil=performance.now()+120;
+ if(!moved){row.classList.remove('is-moving');return}
+ if(keep)kind.place(row,zone,index);else render();
+}
+document.addEventListener('click',e=>{if(performance.now()<ignoreClicksUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('contextmenu',e=>{if(drag?.kind===dragKinds.goal)e.preventDefault()});
+$('content').addEventListener('touchmove',e=>{if(drag?.held&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('pointerdown',e=>{
+ const handle=e.target.closest?.('[data-move],[data-move-goal]');if(!handle||e.button!==0||drag)return;
+ const task=handle.matches('[data-move]'),kind=task?dragKinds.task:dragKinds.goal,row=handle.closest(kind.row),home=row.getBoundingClientRect(),waiting=!task&&e.pointerType!=='mouse';
+ if(task)e.preventDefault();
+ drag={row,kind,waiting,pointer:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,start:e.clientY,grabX:e.clientX-home.left,grab:e.clientY-home.top,moved:false};
+ if(waiting)drag.timer=setTimeout(liftDrag,HOLD_MS);else requestAnimationFrame(dragScroll);
 });
 document.addEventListener('pointermove',e=>{
  if(!drag||e.pointerId!==drag.pointer||!drag.row.isConnected)return;
- drag.x=e.clientX;drag.y=e.clientY;if(!drag.moved&&Math.abs(drag.y-drag.start)<4&&Math.abs(drag.x-drag.startX)<4)return;
+ drag.x=e.clientX;drag.y=e.clientY;const far=Math.max(Math.abs(drag.y-drag.start),Math.abs(drag.x-drag.startX));
+ if(drag.waiting){if(far>8)endDrag(false);return}
+ if(!drag.moved&&far<4)return;
  drag.moved=true;drag.row.classList.add('is-moving');placeDrag();
 });
 document.addEventListener('pointerup',e=>{if(e.pointerId===drag?.pointer)endDrag(true)});
@@ -342,7 +355,7 @@ document.addEventListener('keydown',e=>{
  [...document.querySelectorAll('[data-move]')].find(b=>b.dataset.move===id)?.focus();
 });
 document.addEventListener('keydown',e=>{
- const step={ArrowUp:-1,ArrowDown:1}[e.key],handle=e.target.closest?.('[data-move-goal]');if(!handle||!step||drag)return;
+ const step={ArrowUp:-1,ArrowDown:1}[e.key],handle=e.target.closest?.('[data-move-goal]');if(!handle||!step||!e.altKey||drag)return;
  e.preventDefault();
  const row=handle.closest('.goal-item'),cards=[...document.querySelectorAll('.goals .goal-card')],rowsOf=c=>[...c.querySelectorAll('.goal-item')];
  let card=row.closest('.goal-card'),index=rowsOf(card).indexOf(row)+step;
